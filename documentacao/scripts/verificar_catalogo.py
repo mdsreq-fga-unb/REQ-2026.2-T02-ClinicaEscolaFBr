@@ -167,8 +167,14 @@ def main():
     for x, s in sistema.items():
         if not s.get("perfil") or not s.get("onde"):
             erro(f"sistema: {x} precisa de perfil e onde")
-        if s.get("rota") and not re.fullmatch(r"/[a-z0-9/-]+", s["rota"]):
-            erro(f"sistema: {x} tem rota fora do formato /caminho")
+        if s.get("rota") and s.get("links"):
+            erro(f"sistema: {x} tem rota e links; use um dos dois")
+        for rota in [s.get("rota")] + list((s.get("links") or {}).values()):
+            if rota and not re.fullmatch(r"/[a-z0-9/-]+", str(rota)):
+                erro(f"sistema: {x} tem rota fora do formato /caminho")
+        for trecho in (s.get("links") or {}):
+            if trecho not in s.get("onde", ""):
+                erro(f"sistema: {x} liga o trecho {trecho!r}, que não está em onde")
 
     # ---- Links para as decisões ----------------------------------------------
     for pagina in sorted(DOCS.rglob("*.md")):

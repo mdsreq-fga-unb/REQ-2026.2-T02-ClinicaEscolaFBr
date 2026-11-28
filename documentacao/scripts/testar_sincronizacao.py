@@ -75,6 +75,14 @@ class AplicarGithub(unittest.TestCase):
         self.assertIn("RF1: Código concluído -> Aceita", mudancas)
         self.assertIn("Ciclo 5: Aguardando -> Em andamento", mudancas)
 
+    def test_guarda_o_estado_da_issue_mesmo_atras_do_catalogo(self):
+        dados = copy.deepcopy(self.dados)
+        catalogo.aplicar_github(dados, [issue(2, "Planejada"), issue(1, "Aceita")], [])
+        rfs = {r["id"]: r for r in dados["rfs"]}
+        self.assertEqual(rfs["RF2"]["estado_issue"], "Planejada")
+        self.assertEqual(rfs["RF1"]["estado_issue"], "Aceita")
+        self.assertNotIn("estado_issue", rfs["RF3"])
+
     def test_sem_token_nao_sincroniza(self):
         self.assertFalse(catalogo.sincronizar_com_github(copy.deepcopy(self.dados)))
 
