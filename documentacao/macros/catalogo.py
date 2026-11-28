@@ -449,22 +449,34 @@ class Catalogo:
     # ---- O MVP no sistema ------------------------------------------------
     @staticmethod
     def _onde(s):
-        """Caminho da feature na tela, com link para a validação quando há rota."""
-        return f"[{s['onde']}]({VALIDACAO}{s['rota']})" if s.get("rota") else s["onde"]
+        """Caminho da feature na tela, com link para a validação: o caminho inteiro,
+        quando há uma rota só, ou cada trecho que tem tela própria por perfil."""
+        if s.get("rota"):
+            return f"[{s['onde']}]({VALIDACAO}{s['rota']})"
+        texto = s["onde"]
+        for trecho, rota in (s.get("links") or {}).items():
+            texto = texto.replace(trecho, f"[{trecho}]({VALIDACAO}{rota})", 1)
+        return texto
 
     @staticmethod
     def _ancora(texto):
         sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
 
+    @staticmethod
+    def _estado_da_issue(r):
+        """Estado lido da issue na publicação; sem a leitura (build local e
+        docs-check), o do catálogo."""
+        return r.get("estado_issue") or r["estado"]
+
     def mvp_no_sistema(self):
         """As features do MVP como cartões, na ordem da jornada: área e conjunto de
         features do FDD, e em cada cartão o RF, o estado, quem usa, o caminho na
         tela e a issue. O estado é o da issue, como nas outras visões."""
         mvp = [r for r in self.rfs if r.get("mvp") and not r.get("removido")]
-        aceitas = sum(1 for r in mvp if r["estado"] == "Aceita")
+        aceitas = sum(1 for r in mvp if self._estado_da_issue(r) == "Aceita")
         saida = [f"Das {len(mvp)} features do MVP, {aceitas} estão aceitas pela FBr. "
-                 "O estado de cada cartão é o da issue da feature."]
+                 "O estado de cada cartão é o da issue da feature, lido na publicação do site."]
         ordem = {a: n for n, a in enumerate(self.JORNADA)}
         conjuntos = sorted(self.dados["conjuntos"], key=lambda c: ordem.get(c["area"], len(ordem)))
         area_atual = None
@@ -479,10 +491,11 @@ class Catalogo:
             cartoes = ['<div class="sistema-cards" markdown>', ""]
             for r in membros:
                 s = self.sistema[r["id"]]
-                classe = "ok" if r["estado"] == "Aceita" else "andamento"
+                estado = self._estado_da_issue(r)
+                classe = "ok" if estado == "Aceita" else "andamento"
                 cartoes.append(
                     f'- <span class="sc-topo">[{r["id"]}]({self.href(PAGINA_RF + "#" + r["id"].lower())})'
-                    f'<span class="sc-estado sc-estado--{classe}">{r["estado"]}</span></span>'
+                    f'<span class="sc-estado sc-estado--{classe}">{estado}</span></span>'
                     f'<strong>{r["nome"]}</strong>'
                     f'<span class="sc-linha"><span class="sc-rotulo">Quem usa</span>{s["perfil"]}</span>'
                     f'<span class="sc-linha"><span class="sc-rotulo">No sistema</span>{self._onde(s)}</span>'
@@ -585,6 +598,10 @@ def aplicar_github(dados, issues, milestones):
             continue
         estado = estado_da_issue(corpos[int(r["issue"])])
         atual = r.get("estado", "Planejada")
+        # A página "O MVP no sistema" mostra o estado da issue como está, mesmo
+        # atrás do catálogo; as outras visões seguem a regra abaixo.
+        if estado:
+            r["estado_issue"] = estado
         # O yml é atualizado na PR que conclui o código, antes de o checklist da issue
         # chegar lá; por isso vale o marco mais adiantado dos dois.
         if estado and ORDEM_ESTADOS.index(estado) > ORDEM_ESTADOS.index(atual):
