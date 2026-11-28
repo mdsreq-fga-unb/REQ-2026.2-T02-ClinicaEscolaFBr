@@ -4,6 +4,8 @@ Sistema web responsivo para digitalização e gestão da **Clínica Escola de Ps
 
 📚 **Documentação do projeto (GitHub Pages):** <https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/>
 
+🖥️ **Sistema:** validação, com dados fictícios, em <https://validacao.clinica.fbr.edu.br>, e produção em <https://clinica.fbr.edu.br>. As contas de demonstração, uma por perfil, estão na página inicial da documentação, em [Acesso ao sistema](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/#acesso-ao-sistema).
+
 ---
 
 ## Sumário
