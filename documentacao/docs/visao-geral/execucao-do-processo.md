@@ -111,10 +111,12 @@ classDiagram
     }
     class SinalizacaoReprovacao {
       +semestre
-      +int contagem
+      +geradaEm
+      +encerradaEm
     }
     class DecisaoReprovacao {
       +decisao
+      +int faltas
       +justificativa cifrada
     }
     Inscricao "1" -- "0..*" DecisaoPrioridade : triagem (RF6)
@@ -146,14 +148,14 @@ classDiagram
     Caso "1" -- "0..*" PerdaVaga : perde (RF43)
     PerdaVaga "1" -- "1" VagaLiberada : libera
     SessaoAtendimento "1" -- "0..*" EmissaoDeclaracao : declara (RF45)
-    Inscricao "0..*" -- "1" VersaoTermo : aceite (RF57)
+    Inscricao "0..*" -- "0..1" VersaoTermo : aceite (RF57)
     Inscricao "1" -- "0..1" RevogacaoConsentimento : revoga (RF65)
     CancelamentoSessao "1" -- "0..1" ReclassificacaoFalta : reclassifica (RF40)
     Usuario "1" -- "0..*" SinalizacaoReprovacao : estagiário (RF63)
     SinalizacaoReprovacao "1" -- "0..*" DecisaoReprovacao : decide (RF64)
 ```
 
-**Como ler o modelo.** O ciclo de atendimento não é uma classe: é o número `cicloAtendimento`, que o caso guarda e que o prontuário, as sessões, as faltas e o desligamento repetem para saber a que ciclo pertencem. Os responsáveis nunca são apagados: a atribuição do supervisor e o vínculo do estagiário têm o campo `vigente`, e a troca de responsável encerra o registro anterior e cria outro, o que preserva o histórico de responsáveis (RF27). Cada vaga liberada tem uma origem só: o desligamento por faltas, a alta ou a perda da vaga pela contribuição. Correções, complementos, validações, versões do relatório e decisões são só inserção, sem apagar o registro anterior (RNF27). A auditoria (RNF10) e os acessos ao prontuário (RNF52) registram as operações de todas as classes e não aparecem no diagrama. As classes dos Ciclos 4 a 6 entraram no diagrama em 28/11/2026; até então ele cobria só as do Ciclo 3 e a assiduidade do Ciclo 4.
+**Como ler o modelo.** O ciclo de atendimento não é uma classe: é o número `cicloAtendimento`, que o caso guarda e que o prontuário, as sessões, as faltas e o desligamento repetem para saber a que ciclo pertencem. Os responsáveis nunca são apagados: a atribuição do supervisor e o vínculo do estagiário têm o campo `vigente`, e a troca de responsável encerra o registro anterior e cria outro, o que preserva o histórico de responsáveis (RF27). Cada vaga liberada tem uma origem só: o desligamento por faltas, a alta ou a perda da vaga pela contribuição. Correções, complementos, validações, versões do relatório e decisões são só inserção, sem apagar o registro anterior (RNF27). A sinalização de reprovação não guarda a contagem de faltas: ela é calculada das ausências do estagiário no semestre, e cada decisão registra em `faltas` a contagem do momento em que foi tomada. A versão do termo é opcional na inscrição (`0..1`), porque as inscrições legadas não têm versão aceita. A auditoria (RNF10) e os acessos ao prontuário (RNF52) registram as operações de todas as classes e não aparecem no diagrama. As classes dos Ciclos 4 a 6 entraram no diagrama em 28/11/2026; até então ele cobria só as do Ciclo 3 e a assiduidade do Ciclo 4.
 
 **Caso e prontuário.** O caso existe antes do prontuário: ele nasce da inscrição e passa pelas situações "aguardando distribuição" e "aguardando vínculo" sem prontuário, porque o RF66 só cria o prontuário quando o caso é vinculado a um estagiário (RF21). Por isso a multiplicidade é `0..*`: nenhum prontuário enquanto o caso não tem estagiário vinculado, e no máximo um por ciclo de atendimento depois disso. A relação com o vínculo mostra essa origem: cada prontuário nasce de um vínculo, e um vínculo seguinte no mesmo ciclo, como o da transferência (RF25), reaproveita o prontuário que já existe, por isso o vínculo tem `0..1` prontuário de origem. O vínculo e a criação do prontuário são uma operação única (RF21): não existe caso com estagiário responsável vigente e sem prontuário no ciclo.
 
@@ -181,7 +183,7 @@ A ausência do estagiário registrada por engano é reclassificada pela coordena
 | 28/10 a 06/11/2026 | Inspeções de design do Ciclo 4 (DoD 1) | Joaquim (RF52 em 28/10; RF7, RF8 e RF57 em 06/11), Nicolas (RF34 a RF38) e Jônatas (RF11 e RF14 a RF16), em 06/11 | Permissões do banco para os registros da assiduidade (RNF32); a comparação do status da sessão numa função imutável; a página do termo de consentimento | Comentário "Inspeção de design (DoD 1)" nas issues de cada feature, como a [#150](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/150) e a [#140](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/140) |
 | 07/11/2026 | Construção do RF36 ao RF38 | Gabriel, com revisão de Nicolas na PR | O cancelamento da sessão entra com o desligamento, o primeiro a cancelar sessões, e é reaproveitado pelo RF15 | [PR #216](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/216) |
 | 16/11/2026 | Modelo e protótipos das 14 features do Ciclo 6 | Gabriel, revisado por Joaquim na PR | Classes da evolução (complemento e validação), da alta, do relatório final, da contribuição, da declaração, da revogação e da reprovação do estagiário | [PR #291](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/291) e [Projeto das features](../construcao/projeto-features.md) |
-| 23 a 26/11/2026 | Inspeções de design do Ciclo 6 (DoD 1) | O Líder e o revisor de cada feature, sem o Gabriel, que fez o projeto | Os apontamentos de cada feature, registrados na issue; seis têm o resultado registrado (D1.8); as do RF30, RF67, RF68, RF31 e RF33 esperam o `/de-acordo` do revisor, e as do RF42, RF45 e RF49 ainda não foram registradas | Comentário "Inspeção de design (DoD 1)" nas issues do Ciclo 6 |
+| 23 a 28/11/2026 | Inspeções de design do Ciclo 6 (DoD 1) | O Líder e o revisor de cada feature, sem o Gabriel, que fez o projeto | Os apontamentos de cada feature, registrados na issue. Em 28/11, as 14 features têm a inspeção registrada, e 10 têm o resultado concluído (D1.8). No RF31, no RF33, no RF45 e no RF49, a inspeção está registrada, mas o D1.8 ainda não foi concluído | Comentário "Inspeção de design (DoD 1)" nas issues do Ciclo 6 |
 | 28/11/2026 | Avaliação da Unidade 3 pelo professor ([issue #332](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/332)) | Nicolas | A relação entre o caso e o prontuário passa de `1..*` para `0..*`, com a origem do prontuário no vínculo (RF66), porque o caso existe antes do vínculo; a tabela das ausências e dos cancelamentos mostra como o modelo separa a ausência do paciente, a do estagiário e o cancelamento administrativo (RF15, RF16 e RF34) | Versão 4.43 do [histórico](../index.md#historico-de-revisao) |
 | 28/11/2026 | Diagrama integrado com as classes dos Ciclos 4 a 6 | Gabriel | Transferência, correção, complemento e validação da evolução, alta, relatório final, contribuição, perda da vaga, declaração, termo, revogação e reprovação do estagiário | Este diagrama, a partir das classes do Projeto das features |
 
@@ -212,7 +214,12 @@ O estado de cada feature segue os marcos do FDD e do [DoD](../requisitos/dor-dod
 
 O merge na `development` é só um dos itens do marco "Promovida para a versão integrada" (D4.3). A feature só chega a esse marco com o D4 inteiro: aprovada nas inspeções de design e de código (D4.1), com os testes da versão integrada passando (D4.2), o resultado registrado (D4.4) e os RNFs verificados (D4.5). Por isso, os fechamentos do [Cronograma geral](cronograma.md#fechamento-dos-ciclos) escrevem "código integrado" separado do marco alcançado. No fechamento do Ciclo 3, por exemplo, as 13 features estavam integradas, mas nenhuma chegou a "Promovida": o marco de cada uma ficou entre "Em design" e "Código inspecionado", com a revisão e os RNFs como pendências.
 
-Em 27/11/2026, as 12 features abertas do MVP têm o código na `development` e ainda não são "Promovidas": o RF48 e o RF44 estão em "Código inspecionado", porque falta um RNF verificado (D4.5); o RF30, o RF67, o RF68, o RF31, o RF33, o RF42, o RF45 e o RF49 estão em "Em design", porque falta o resultado da inspeção de design (D1.8); e o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pela FBr (R4.4 do DoR).
+Em 28/11/2026, pelo checklist das issues, 45 das 54 features do MVP estão "Aceitas". As outras 9 têm o código na `development` e ainda não são "Promovidas":
+
+- o RF48 e o RF67 estão em "Código inspecionado": no RF48 falta um RNF verificado (D4.5), e no RF67, o registro da aprovação nas inspeções (D4.1);
+- o RF68 está em "Código concluído", porque falta a conferência do revisor na inspeção de código (D3.2 a D3.7);
+- o RF31, o RF33, o RF45 e o RF49 estão em "Em design", porque a inspeção de design ainda não foi concluída (D1.8);
+- o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pela FBr (R4.4 do DoR).
 
 ### Ocorrência: DoR registrado depois do código { #ocorrencia-dor-depois-do-codigo }
 
@@ -260,7 +267,7 @@ A [issue #100](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr
 | Visão integrada do domínio, com quem revisou | O [diagrama do modelo](#1-modelo-abrangente-do-dominio), agora com as classes dos Ciclos 4 a 6, e a tabela de revisões | O resultado da inspeção de design (D1.8) de oito features do Ciclo 6 |
 | Inspeção da lista de features | A [revisão da lista](#2-revisao-da-lista-de-features) | A lista não foi inspecionada de novo depois da validação final, cujas decisões (DF75 a DF78) mudam o RF1, o RF2, o RF56 e o RF45; isso entra na revisão do escopo no fechamento |
 | Capacidade demonstrada | A [carga por Líder de Feature e ciclo](cronograma.md#carga-por-lider-de-feature-e-ciclo) | No Ciclo 6, o Gabriel fez o projeto das 14 features e parte do código; a comparação entre a carga prevista e a realizada entra no fechamento do Ciclo 6 |
-| Acompanhamento pelos marcos | O estado de cada feature, copiado das issues para as páginas de cada unidade | As 12 features [ainda não promovidas](#integrada-nao-e-promovida) |
+| Acompanhamento pelos marcos | O estado de cada feature, copiado das issues para as páginas de cada unidade | As 9 features [ainda não promovidas](#integrada-nao-e-promovida) |
 | Planejado e realizado por ciclo | Os fechamentos dos Ciclos 3, 4 e 5 no [Cronograma geral](cronograma.md#fechamento-dos-ciclos) | O fechamento do Ciclo 6, na entrega final |
 
 ## Fechamento dos ciclos { #5-fechamento-dos-ciclos }
