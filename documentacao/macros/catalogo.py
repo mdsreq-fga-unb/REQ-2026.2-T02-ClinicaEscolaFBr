@@ -15,6 +15,7 @@ import os
 import posixpath
 import re
 import subprocess
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -28,6 +29,9 @@ PAGINA_RNF = "requisitos/nao-funcionais.md"
 PAGINA_DF = "requisitos/decisoes-fbr.md"
 PAGINA_BACKLOG = "requisitos/priorizacao-e-mvp.md"
 REPO = "https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr"
+PAGINA_SISTEMA = "construcao/mvp-no-sistema.md"
+# Os links das telas levam à validação, que tem dados fictícios e contas de demonstração.
+VALIDACAO = "https://validacao.clinica.fbr.edu.br"
 
 MOSCOW = {4: "Must have", 3: "Should have", 2: "Could have", 1: "Won't have now"}
 
@@ -123,6 +127,7 @@ class Catalogo:
             c["features"] = sum(1 for r in self.rfs if r.get("mvp") and r.get("ciclo") == numero)
         self.por_codigo = {r["id"]: r for r in self.rfs + self.rnfs}
         self.df = {d["id"]: d for d in self.decisoes}
+        self.sistema = dados.get("sistema", {})
         self.pagina = PAGINA_BACKLOG
 
     # ---- Contagens -------------------------------------------------------
@@ -300,7 +305,11 @@ class Catalogo:
             prioridade = (f"{MOSCOW[r['valor']]} (valor {r['valor']}) · esforço técnico "
                           f"{decimal_br(esforco_decimal(r))} · {decisao} "
                           f"([definição do MVP]({self.href(PAGINA_BACKLOG + '#1023-definicao-do-mvp')}))")
-            return f"_Prioridade:_ {prioridade}.\n\n_Entrega e situação:_ {self._situacao_rf(r)}."
+            texto = f"_Prioridade:_ {prioridade}.\n\n_Entrega e situação:_ {self._situacao_rf(r)}."
+            if codigo in self.sistema:
+                s = self.sistema[codigo]
+                texto += f"\n\n_No sistema:_ {s['perfil']} · {self._onde(s)}."
+            return texto
         # RNF: linhas no mesmo parágrafo de "Classificação" e "Rastreabilidade"
         if r.get("removido") or r.get("consolidado_em"):
             return f"Entrega e situação: {self._situacao_rnf(r)}."
@@ -436,6 +445,51 @@ class Catalogo:
         if not itens:
             return "—"
         return "<span>" + "<br>".join(f"{self.link(r['id'])} {r['nome']}" for r in itens) + "</span>"
+
+    # ---- O MVP no sistema ------------------------------------------------
+    @staticmethod
+    def _onde(s):
+        """Caminho da feature na tela, com link para a validação quando há rota."""
+        return f"[{s['onde']}]({VALIDACAO}{s['rota']})" if s.get("rota") else s["onde"]
+
+    @staticmethod
+    def _ancora(texto):
+        sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+        return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
+
+    def mvp_no_sistema(self):
+        """As features do MVP como cartões, na ordem da jornada: área e conjunto de
+        features do FDD, e em cada cartão o RF, o estado, quem usa, o caminho na
+        tela e a issue. O estado é o da issue, como nas outras visões."""
+        mvp = [r for r in self.rfs if r.get("mvp") and not r.get("removido")]
+        aceitas = sum(1 for r in mvp if r["estado"] == "Aceita")
+        saida = [f"Das {len(mvp)} features do MVP, {aceitas} estão aceitas pela FBr. "
+                 "O estado de cada cartão é o da issue da feature."]
+        ordem = {a: n for n, a in enumerate(self.JORNADA)}
+        conjuntos = sorted(self.dados["conjuntos"], key=lambda c: ordem.get(c["area"], len(ordem)))
+        area_atual = None
+        for c in conjuntos:
+            membros = sorted((self.por_codigo[x] for x in c["rfs"] if x in self.sistema), key=lambda r: r["ordem"])
+            if not membros:
+                continue
+            if c["area"] != area_atual:
+                area_atual = c["area"]
+                saida.append(f"## {area_atual} {{ #{self._ancora(area_atual)} }}")
+            saida.append(f"### {c['conjunto']} {{ #{self._ancora(c['conjunto'])} }}")
+            cartoes = ['<div class="sistema-cards" markdown>', ""]
+            for r in membros:
+                s = self.sistema[r["id"]]
+                classe = "ok" if r["estado"] == "Aceita" else "andamento"
+                cartoes.append(
+                    f'- <span class="sc-topo">[{r["id"]}]({self.href(PAGINA_RF + "#" + r["id"].lower())})'
+                    f'<span class="sc-estado sc-estado--{classe}">{r["estado"]}</span></span>'
+                    f'<strong>{r["nome"]}</strong>'
+                    f'<span class="sc-linha"><span class="sc-rotulo">Quem usa</span>{s["perfil"]}</span>'
+                    f'<span class="sc-linha"><span class="sc-rotulo">No sistema</span>{self._onde(s)}</span>'
+                    f'<span class="sc-linha sc-issue">Evidências na issue {self.issue(r)}</span>')
+            cartoes += ["", "</div>"]
+            saida.append("\n".join(cartoes))
+        return "\n\n".join(saida)
 
     def tabela_posteriores(self):
         linhas = ["| Feature (RF) | CP | Líder de Feature | Issue |", "| --- | --- | --- | --- |"]
@@ -600,7 +654,7 @@ def define_env(env):
     for nome in ("tabela_consolidada", "tabela_mvp", "lista_fora_do_mvp", "matriz", "tabela_rnfs",
                  "indice", "origem", "registro", "tabela_decisoes", "tabela_situacao_ciclos",
                  "tabela_ciclo", "tabela_andamento", "tabela_posteriores", "tabela_conjuntos", "link", "rfs_da_cp",
-                 "mapa_historias"):
+                 "mapa_historias", "mvp_no_sistema"):
         env.macro(na_pagina(getattr(cat, nome)), nome)
     env.variables["composicao_mvp"] = cat.composicao_mvp()
 

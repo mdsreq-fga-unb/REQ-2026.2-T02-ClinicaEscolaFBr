@@ -9,7 +9,8 @@ Falha (código 1) quando:
 - um campo do catálogo está fora do formato (CP, escalas, ciclo, estado, dependências);
 - uma decisão (DF) citada não existe, ou o texto de um requisito cita uma DF que
   não está na Origem dele (o vínculo requisito-decisão tem um sentido só, AUD-32);
-- um link para uma decisão não leva a âncora da linha (decisoes-fbr.md#dfnn).
+- um link para uma decisão não leva a âncora da linha (decisoes-fbr.md#dfnn);
+- uma feature do MVP não diz onde aparece no sistema (bloco "sistema").
 """
 
 import re
@@ -155,6 +156,19 @@ def main():
         erro(f"conjuntos: {x} não está em nenhum conjunto de features")
     for x in {x for x in nos_conjuntos if nos_conjuntos.count(x) > 1}:
         erro(f"conjuntos: {x} aparece em mais de um conjunto")
+
+    # ---- Onde cada feature aparece no sistema ---------------------------------
+    sistema = dados.get("sistema", {})
+    do_mvp = {c for c, r in rfs.items() if r.get("mvp") and not r.get("removido")}
+    for x in sorted(do_mvp - sistema.keys()):
+        erro(f"sistema: {x} é do MVP e não diz onde aparece no sistema")
+    for x in sorted(sistema.keys() - do_mvp):
+        erro(f"sistema: {x} não é uma feature do MVP")
+    for x, s in sistema.items():
+        if not s.get("perfil") or not s.get("onde"):
+            erro(f"sistema: {x} precisa de perfil e onde")
+        if s.get("rota") and not re.fullmatch(r"/[a-z0-9/-]+", s["rota"]):
+            erro(f"sistema: {x} tem rota fora do formato /caminho")
 
     # ---- Links para as decisões ----------------------------------------------
     for pagina in sorted(DOCS.rglob("*.md")):
