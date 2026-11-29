@@ -25,7 +25,7 @@
 #   entrega: observação sobre a entrega (por exemplo, entrega parcial)
 #   origem: decisões com a FBr (DF) que fundamentam o requisito
 
-atualizado_em: 27/11/2026
+atualizado_em: 29/11/2026
 
 cps:
   CP1: Inscrição on-line
@@ -423,7 +423,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF66, RF21]
   issue: 148
-  estado: Código concluído
+  estado: Aceita
   origem: [DF32]
 
 - id: RF66
@@ -508,7 +508,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF28]
   issue: 271
-  estado: Em design
+  estado: Aceita
   origem: [DF68]
 
 - id: RF67
@@ -523,7 +523,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF28]
   issue: 272
-  estado: Em design
+  estado: Aceita
 
 - id: RF68
   nome: Encerrar caso por alta
@@ -537,7 +537,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF28]
   issue: 273
-  estado: Em design
+  estado: Aceita
   origem: [DF34, DF35]
 
 - id: RF31
@@ -552,7 +552,7 @@ rfs:
   lider: Maria Clara
   depende: [RF28, RF29, RF30]
   issue: 274
-  estado: Em design
+  estado: Aceita
   origem: [DF32]
 
 - id: RF32
@@ -567,7 +567,7 @@ rfs:
   lider: Jônatas
   depende: [RF27, RF28, RF29, RF30]
   issue: 275
-  estado: Design inspecionado
+  estado: Aceita
   origem: [DF32]
 
 - id: RF33
@@ -583,7 +583,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF28, RF32]
   issue: 131
-  estado: Em design
+  estado: Código inspecionado
   origem: [DF04, DF12, DF23, DF36, DF42, DF54, DF71]
 
 - id: RF34
@@ -686,7 +686,7 @@ rfs:
   lider: Nicolas
   depende: [RF16, RF39]
   issue: 276
-  estado: Código concluído
+  estado: Aceita
   origem: [DF69]
 
 - id: RF63
@@ -701,7 +701,7 @@ rfs:
   lider: Nicolas
   depende: [RF40]
   issue: 277
-  estado: Código concluído
+  estado: Aceita
   origem: [DF12, DF54, DF69]
 
 - id: RF64
@@ -716,7 +716,7 @@ rfs:
   lider: Nicolas
   depende: [RF63]
   issue: 278
-  estado: Código concluído
+  estado: Aceita
   origem: [DF12, DF54]
 
 - id: RF41
@@ -744,7 +744,7 @@ rfs:
   ordem: 50
   lider: Joaquim
   issue: 44
-  estado: Em design
+  estado: Aceita
 
 - id: RF43
   nome: Bloquear agendamento por contribuição social pendente
@@ -758,7 +758,7 @@ rfs:
   lider: Joaquim
   depende: [RF41, RF42]
   issue: 279
-  estado: Código concluído
+  estado: Aceita
   origem: [DF15, DF33]
 
 - id: RF44
@@ -773,7 +773,7 @@ rfs:
   lider: Maria Clara
   depende: [RF52, RF28]
   issue: 226
-  estado: Código inspecionado
+  estado: Aceita
   entrega: 'parcial no Ciclo 5: a lista é só de consulta; a escolha da sessão para a declaração chega com o RF45, no Ciclo 6'
 
 - id: RF45
@@ -788,7 +788,7 @@ rfs:
   lider: Maria Clara
   depende: [RF52, RF44]
   issue: 280
-  estado: Em design
+  estado: Código inspecionado
   origem: [DF70, DF71, DF72, DF78]
 
 - id: RF46
@@ -836,7 +836,7 @@ rfs:
   lider: Gabriel
   depende: [RF48]
   issue: 23
-  estado: Código concluído
+  estado: Código inspecionado
 
 - id: RF50
   nome: Autenticar usuário institucional
@@ -949,7 +949,7 @@ rfs:
   ordem: 33
   lider: Jônatas
   issue: 52
-  estado: Código concluído
+  estado: Planejada
   origem: [DF44, DF47, DF63, DF74]
 
 - id: RF65

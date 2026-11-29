@@ -1,6 +1,6 @@
 # Verificação dos RNFs
 
-Onde e como cada RNF das features foi verificado no D4.5 do DoD. A página separa o **resultado local de referência** (computador de desenvolvimento ou runner do CI) da **evidência na homologação**, que é a exigida para o [patamar mínimo de lançamento](../requisitos/priorizacao-e-mvp.md#patamar-minimo-de-lancamento-dos-rnfs-evolutivos) dos RNFs evolutivos e para os RNFs que dependem do ambiente. Situação em 26/11/2026; a fonte de cada linha é o comentário do D4.5 na issue da feature.
+Onde e como cada RNF das features foi verificado no D4.5 do DoD. A página separa o **resultado local de referência** (computador de desenvolvimento ou runner do CI) da **evidência na homologação**, que é a exigida para o [patamar mínimo de lançamento](../requisitos/priorizacao-e-mvp.md#patamar-minimo-de-lancamento-dos-rnfs-evolutivos) dos RNFs evolutivos e para os RNFs que dependem do ambiente. Situação em 29/11/2026; a fonte de cada linha é o comentário do D4.5 na issue da feature.
 
 ## Ambientes de verificação
 
@@ -37,7 +37,9 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 
 **A massa da validação se esgota.** As gravações do cenário de referência (distribuir e vincular) consomem os casos pendentes da massa, e o `semear-carga` não repete a massa que já existe. Na execução de 26/11, a validação não tinha mais casos pendentes: as operações de leitura ficaram rápidas, mas distribuir e vincular não aconteceram, e as verificações caíram para 88%. Antes de uma nova execução que conte como evidência, a massa precisa ter casos pendentes de novo. Uma execução que falha também não substitui mais a evidência anterior: desde 26/11, o artefato `rnfs-carga` só é publicado quando o RNF12 e o RNF21 passam.
 
-**O que a carga ainda não cobre.** O RNF12 foi medido só em buscar paciente e agendar. Confirmar presença (RF14) e cancelar (RF15 e RF16) não estão na carga. O RNF29 (evolução) e o RNF40 (declaração) ainda não têm cenário de carga.
+**O que a carga ainda não cobre.** O RNF12 foi medido só em buscar paciente e agendar. Confirmar presença (RF14) e cancelar (RF15 e RF16) não estão na carga. O RNF29 (evolução) ainda não tem cenário de carga. A emissão da declaração (RNF40) e a exportação do relatório institucional em PDF (RNF47 do RF49) entram na carga com a [#383](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/383).
+
+**A contribuição social na massa.** Desde o Ciclo 6, o agendamento a partir da 2ª sessão exige a contribuição social paga (RF43). A massa de carga não tinha pagamento, e todo agendamento da carga passou a ser recusado com `422`, o que também derruba as verificações abaixo de 99%. A [#383](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/383) faz o `semear-carga` registrar a contribuição de cada paciente em atendimento e completar os pagamentos de uma massa que já existe; antes da próxima execução que conte como evidência, o `semear-carga` precisa rodar de novo na validação.
 
 ## Patamares dos RNFs evolutivos
 
@@ -76,14 +78,17 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 | RF40, RF63, RF64 | #276, #277, #278 | ☑ | RNF35 L | — |
 | RF41 | #43 | ☑ | RNF36 L | — |
 | RF44 | #226 | ☑ | RNF38, RNF43, RNF56, RNF57, RNF58 L; RNF41 H (com a ressalva acima) | — |
-| RF45 | #280 | ☐ | RNF38, RNF39 L; RNF41 H (com a ressalva acima); **RNF40 P** | — |
-| RF48 | [#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22) | ☐ | RNF46 L; **RNF47 na validação** (ver [desempenho](#desempenho-na-homologacao)) | — |
-| RF49 | #23 | ☐ | **RNF47 (exportação), RNF48 P** | A exportação em PDF ainda não está na carga |
+| RF45 | [#280](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/280) | ☐ | RNF37, RNF44 L e registro (revisão do modelo e escopo no MVP); RNF38, RNF39 L; RNF42 H (inspeção da impressão); RNF43 L (e2e e VoiceOver); RNF41 H (com a ressalva acima); **RNF40 P** | O RNF40 entra na carga com a #383 |
+| RF48 | [#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22) | ☐ | RNF46 L; **RNF47 na validação** (ver [desempenho](#desempenho-na-homologacao)) | Depende da carga completa, com a massa corrigida pela #383 |
+| RF49 | [#23](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/23) | ☐ | **RNF47 (exportação), RNF48 P** | A exportação entra na carga com a #383; a consulta das exportações pela coordenação (RNF48), no registro de acessos, com a [#384](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/384) |
 | RF50, RF51, RF53, RF54 | #45, #46, #48, #49 | ☑ | RNF53 H; RNF38, RNF49, RNF50 L | — |
 | RF52 | #47 | ☑ | RNF6, RNF38, RNF56, RNF57, RNF58 L | — |
 | RF55, RF56 | #50, #51 | ☑ | RNF51 H, RNF52 H, RNF53 H (RF55); RNF25 por inspeção local | — |
-| RF57 | #52 | ☐ | RNF51 H; RNF57, RNF58 L; **RNF56 P** | Falta o teste do leitor de tela |
-| RF30 a RF33, RF42, RF43, RF65, RF67, RF68 | #271 a #275, #131, #44, #279, #281, #272, #273 | Em andamento no Ciclo 6 | — | O D4.5 dessas features fecha depois da integração; o RNF27 já tem testes da API no RF67 e no RF68 |
+| RF57 | [#52](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/52) | ☐ | RNF51 H; RNF57, RNF58 L; **RNF56 P** | O teste com o VoiceOver está na [#385](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/385) |
+| RF30, RF31, RF32, RF67, RF68 | #271 a #275 | ☑ | RNF27 L | Testes da API da integridade dos registros de evolução |
+| RF40, RF63, RF64 | #276 a #278 | ☑ | RNF35 L | — |
+| RF42, RF43, RF65 | #44, #279, #281 | ☑ | Restrição transversal da CP12, sem RNF próprio | — |
+| RF33 | [#131](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131) | ☐ | RNF51, RNF52 H; RNF31 por registro (testes e inspeção do código); **RNF25 P** | A [inspeção do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7261055992) achou uma falha, corrigida na [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382); o registro entra depois do merge |
 
 ## Testes de negação por perfil
 

@@ -214,12 +214,10 @@ O estado de cada feature segue os marcos do FDD e do [DoD](../requisitos/dor-dod
 
 O merge na `development` é só um dos itens do marco "Promovida para a versão integrada" (D4.3). A feature só chega a esse marco com o D4 inteiro: aprovada nas inspeções de design e de código (D4.1), com os testes da versão integrada passando (D4.2), o resultado registrado (D4.4) e os RNFs verificados (D4.5). Por isso, os fechamentos do [Cronograma geral](cronograma.md#fechamento-dos-ciclos) escrevem "código integrado" separado do marco alcançado. No fechamento do Ciclo 3, por exemplo, as 13 features estavam integradas, mas nenhuma chegou a "Promovida": o marco de cada uma ficou entre "Em design" e "Código inspecionado", com a revisão e os RNFs como pendências.
 
-Em 28/11/2026, pelo checklist das issues, 45 das 54 features do MVP estão "Aceitas". As outras 9 têm o código na `development` e ainda não são "Promovidas":
+Em 29/11/2026, pelo checklist das issues, 48 das 54 features do MVP estão "Aceitas". As outras 6 têm o código na `development` e o aceite da FBr registrado (D6.1), mas ainda não chegaram a "Aceita":
 
-- o RF48 e o RF67 estão em "Código inspecionado": no RF48 falta um RNF verificado (D4.5), e no RF67, o registro da aprovação nas inspeções (D4.1);
-- o RF68 está em "Código concluído", porque falta a conferência do revisor na inspeção de código (D3.2 a D3.7);
-- o RF31, o RF33, o RF45 e o RF49 estão em "Em design", porque a inspeção de design ainda não foi concluída (D1.8);
-- o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pela FBr (R4.4 do DoR).
+- o RF33, o RF45, o RF48 e o RF49 estão em "Código inspecionado", porque falta um RNF verificado (D4.5): o RNF25 no RF33, depois da correção da falha que a inspeção encontrou; o RNF40 no RF45 e o RNF47 no RF48 e no RF49, que dependem da carga na validação; e o RNF48 no RF49;
+- o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pelo Jurídico da FBr (R4.4 do DoR).
 
 ### Ocorrência: DoR registrado depois do código { #ocorrencia-dor-depois-do-codigo }
 
@@ -267,18 +265,18 @@ A [issue #100](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr
 | Visão integrada do domínio, com quem revisou | O [diagrama do modelo](#1-modelo-abrangente-do-dominio), agora com as classes dos Ciclos 4 a 6, e a tabela de revisões | O resultado da inspeção de design (D1.8) de oito features do Ciclo 6 |
 | Inspeção da lista de features | A [revisão da lista](#2-revisao-da-lista-de-features) | A lista não foi inspecionada de novo depois da validação final, cujas decisões (DF75 a DF78) mudam o RF1, o RF2, o RF56 e o RF45; isso entra na revisão do escopo no fechamento |
 | Capacidade demonstrada | A [carga por Líder de Feature e ciclo](cronograma.md#carga-por-lider-de-feature-e-ciclo) | No Ciclo 6, o Gabriel fez o projeto das 14 features e parte do código; a comparação entre a carga prevista e a realizada entra no fechamento do Ciclo 6 |
-| Acompanhamento pelos marcos | O estado de cada feature, copiado das issues para as páginas de cada unidade | As 9 features [ainda não promovidas](#integrada-nao-e-promovida) |
-| Planejado e realizado por ciclo | Os fechamentos dos Ciclos 3, 4 e 5 no [Cronograma geral](cronograma.md#fechamento-dos-ciclos) | O fechamento do Ciclo 6, na entrega final |
+| Acompanhamento pelos marcos | O estado de cada feature, copiado das issues para as páginas de cada unidade | As 6 features [ainda não promovidas](#integrada-nao-e-promovida) |
+| Planejado e realizado por ciclo | Os fechamentos dos Ciclos 3 a 6 no [Cronograma geral](cronograma.md#fechamento-dos-ciclos) | — |
 
 ## Fechamento dos ciclos { #5-fechamento-dos-ciclos }
 
-No fim de cada ciclo, o [Cronograma geral](cronograma.md) compara o planejado com o realizado, feature a feature: o marco alcançado, o que passou para o ciclo seguinte e o motivo. Os fechamentos dos Ciclos 3, 4 e 5 estão registrados lá; o do Ciclo 6 entra na entrega final, em 01/12/2026.
+No fim de cada ciclo, o [Cronograma geral](cronograma.md) compara o planejado com o realizado, feature a feature: o marco alcançado, o que passou para o ciclo seguinte e o motivo. Os fechamentos dos Ciclos 3 a 6 estão registrados lá; o do Ciclo 6 é o da entrega final.
 
 ## Engenharia de requisitos na prática { #6-engenharia-de-requisitos-na-pratica }
 
 ### Documentos analisados
 
-Os documentos da Clínica Escola chegaram no grupo de mensagens com a FBr, em 30/10 e 31/10/2026. Cada um gerou uma decisão no [Registro de Decisões com a FBr](../requisitos/decisoes-fbr.md), e a decisão é a Origem do requisito.
+Os documentos da Clínica Escola chegaram no grupo de mensagens com a FBr, em 30/10 e 31/10/2026, e o modelo da declaração de comparecimento, em 25/11/2026, na pasta de documentos indicada por Robson Araújo. Cada um gerou uma decisão no [Registro de Decisões com a FBr](../requisitos/decisoes-fbr.md), e a decisão é a Origem do requisito.
 
 | Documento | O que foi tirado dele | Decisão | Requisitos |
 | --- | --- | --- | --- |
@@ -288,12 +286,13 @@ Os documentos da Clínica Escola chegaram no grupo de mensagens com a FBr, em 30
 | Contrato de Prestação de Serviço, com o TCLE para pesquisa | As cláusulas do contrato terapêutico e quem o assina | [DF41](../requisitos/decisoes-fbr.md#df41) | RF69 |
 | Modelo de relatório psicológico | As seções do relatório entregue ao paciente | [DF42](../requisitos/decisoes-fbr.md#df42) | RF33 |
 | Termo de consentimento para o uso dos dados | A FBr não tinha um; a equipe redigiu o modelo para a FBr revisar | [DF44](../requisitos/decisoes-fbr.md#df44) | RF57, com o [termo, versão 0.1](../construcao/termo-consentimento.md) |
+| Modelo da declaração de comparecimento | O texto da declaração e o espaço da assinatura e do carimbo do psicólogo responsável, com o CRP no carimbo | [DF70](../requisitos/decisoes-fbr.md#df70) e [DF71](../requisitos/decisoes-fbr.md#df71) | RF45 |
 
 Os documentos não são publicados no site, porque são modelos internos da clínica; o que vale para o sistema está nas decisões e nos requisitos.
 
 ### Representação
 
-O processo previa diagramas de atividades "quando necessário". Os fluxos com várias decisões, como a inscrição em três etapas, o desligamento e a reversão, e a confirmação e o cancelamento da sessão, foram representados por diagramas de sequência com os caminhos alternativos (blocos `alt`), no [projeto das features](../construcao/projeto-features.md) dos Ciclos 3, 4 e 5, porque eles mostram, no mesmo desenho, quem faz cada passo e o que o sistema grava. Por isso, nenhum diagrama de atividades foi necessário nas features. As situações do caso e da sessão estão nas listas de situações do modelo, e a visão geral do processo da clínica está no Rich Picture do [Cenário Atual](../produto/cenario-atual.md).
+O processo previa diagramas de atividades "quando necessário". Os fluxos com várias decisões, como a inscrição em três etapas, o desligamento e a reversão, e a confirmação e o cancelamento da sessão, foram representados por diagramas de sequência com os caminhos alternativos (blocos `alt`), no [projeto das features](../construcao/projeto-features.md) dos Ciclos 3 a 6, porque eles mostram, no mesmo desenho, quem faz cada passo e o que o sistema grava. Por isso, nenhum diagrama de atividades foi necessário nas features. As situações do caso e da sessão estão nas listas de situações do modelo, e a visão geral do processo da clínica está no Rich Picture do [Cenário Atual](../produto/cenario-atual.md).
 
 Na Unidade 4, com o MVP inteiro projetado, a equipe juntou as representações numa página só, [Representação de requisitos](../requisitos/representacao.md), e acrescentou três que olham o produto inteiro:
 
@@ -310,5 +309,5 @@ A verificação interna por checklist é a avaliação do [DoR](../requisitos/do
 | Público | Como validou | Registro |
 | --- | --- | --- |
 | Coordenação e equipe técnica da FBr | Validação do MVP (24/09 a 08/10/2026), do protótipo do Ciclo 3 (23/10/2026), demonstração do Ciclo 3 no ambiente de validação (06/11/2026), demonstração do Ciclo 4 por e-mail (10/11/2026), com as respostas e o aceite de 11 e 12/11/2026, envio dos protótipos do Ciclo 5 (14/11/2026), validação das funcionalidades do Ciclo 5 (24/11/2026) e validação final do sistema, com o aceite (27/11/2026) | Reuniões da [Unidade 2](../historico/unidade-2/reunioes.md), da [Unidade 3](../historico/unidade-3/reunioes.md) e da [Unidade 4](../historico/unidade-4/reunioes.md) |
-| Supervisores, estagiários e secretaria | Teste de usabilidade do [RNF22](../requisitos/nao-funcionais.md#rnf22), aplicado pela FBr em 12/11/2026 com 3 pessoas sem treinamento. A FBr devolveu a avaliação geral (de acordo com as funcionalidades, com mais dificuldade de navegação para o supervisor), sem a planilha. A forma de verificação do RNF22 foi revista para um teste com os usuários reais disponíveis, aprovado pela coordenação, mais o e2e | [Ata de 06/11/2026](../historico/unidade-3/reunioes.md#reuniao-de-validacao-do-ciclo-3-com-a-fbr) e [registro do teste](../historico/unidade-3/reunioes.md#registro-do-teste-de-usabilidade-rnf22) |
+| Supervisores, estagiários e secretaria | Teste de usabilidade do [RNF22](../requisitos/nao-funcionais.md#rnf22), aplicado pela FBr em 12/11/2026 com 3 pessoas sem treinamento. A FBr devolveu a avaliação geral (de acordo com as funcionalidades, com mais dificuldade de navegação para o supervisor), sem a planilha. A forma de verificação do RNF22 foi revista para um teste com os usuários reais disponíveis, aprovado pela coordenação, mais o e2e. A emissão da declaração ([RNF41](../requisitos/nao-funcionais.md#rnf41)) seguiu a mesma forma, com o uso pela clínica em 12 e 24/11, a demonstração de 27/11 e o e2e das 3 interações | [Ata de 06/11/2026](../historico/unidade-3/reunioes.md#reuniao-de-validacao-do-ciclo-3-com-a-fbr), [registro do teste](../historico/unidade-3/reunioes.md#registro-do-teste-de-usabilidade-rnf22) e [registro do RNF41](../construcao/entrega-final.md#registro-do-rnf41) |
 | Pacientes e responsáveis por menores | Não houve sessão com esse público. O contato com os pacientes passa pela clínica, por causa do sigilo e da LGPD, e a equipe não tem acesso direto a eles | A pergunta foi levada às [pendências de validação com a FBr](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr) |

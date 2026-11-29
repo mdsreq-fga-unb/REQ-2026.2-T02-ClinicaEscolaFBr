@@ -24,14 +24,14 @@ O previsto e o realizado de cada marco do FDD no Ciclo 6 estão em [Ciclo 6, mar
 
 ## Entregas da unidade { #entregas }
 
-Os entregáveis do plano da Unidade 4, com onde está cada um no site. A situação é a de 27/11/2026 e é atualizada até a entrega.
+Os entregáveis do plano da Unidade 4, com onde está cada um no site. A situação é a de 29/11/2026 e é atualizada até a entrega.
 
-| Entregável do plano | Onde está | Situação em 27/11 |
+| Entregável do plano | Onde está | Situação em 29/11 |
 | --- | --- | --- |
-| Apresentação (clareza, organização, tempo) | Slides da apresentação final | Em preparação |
-| Visão de Produto e Projeto (atualizações por issues) | [Cenário atual](../../produto/cenario-atual.md), [Solução proposta](../../produto/solucao-proposta.md) e [Intervenção social](../../produto/intervencao-social.md) | Issues das Unidades 1 e 2 tratadas; issues da Unidade 3 em tratamento |
-| Processo de ESW (evidências de execução) | [Estratégia de ESW](../../processo/estrategia-esw.md) e [Execução do processo](../../visao-geral/execucao-do-processo.md) | Atualizado até o Ciclo 5; o Ciclo 6 entra no fechamento |
-| Processo de ER (evidências de execução) | [Engenharia de requisitos](../../processo/engenharia-requisitos.md) e [Engenharia de requisitos na prática](../../visao-geral/execucao-do-processo.md#6-engenharia-de-requisitos-na-pratica) | Atualizado até o Ciclo 5; o Ciclo 6 entra no fechamento |
+| Apresentação (clareza, organização, tempo) | Slides da apresentação final | Slides prontos, em PDF na [página da unidade](index.md); vídeo gravado por partes, em edição |
+| Visão de Produto e Projeto (atualizações por issues) | [Cenário atual](../../produto/cenario-atual.md), [Solução proposta](../../produto/solucao-proposta.md) e [Intervenção social](../../produto/intervencao-social.md) | Issues das Unidades 1 e 2 tratadas; da Unidade 3, a #326 (limites do MVP), tratada na [#350](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/350) |
+| Processo de ESW (evidências de execução) | [Estratégia de ESW](../../processo/estrategia-esw.md) e [Execução do processo](../../visao-geral/execucao-do-processo.md) | Atualizado até o Ciclo 6, com o [fechamento do Ciclo 6](../../visao-geral/cronograma.md#ciclo-6-fechado-em-01122026) |
+| Processo de ER (evidências de execução) | [Engenharia de requisitos](../../processo/engenharia-requisitos.md) e [Engenharia de requisitos na prática](../../visao-geral/execucao-do-processo.md#6-engenharia-de-requisitos-na-pratica) | Atualizado até o Ciclo 6: documentos analisados, representação e validação com os públicos |
 | Rastreabilidade (atualizada) | [Estrutura de requisitos](../../visao-geral/organizacao-e-atualizacao.md#2-estrutura-de-requisitos) e a rastreabilidade de cada requisito | Gerada do catálogo a cada publicação |
 | Lista de requisitos funcionais (status atualizado) | [Requisitos funcionais](../../requisitos/funcionais.md) | Estado de cada RF copiado das issues |
 | Lista de requisitos não funcionais (status atualizado) | [Requisitos não funcionais](../../requisitos/nao-funcionais.md) | Verificação de cada RNF registrada nas issues (D4.5) |
@@ -39,11 +39,11 @@ Os entregáveis do plano da Unidade 4, com onde está cada um no site. A situaç
 | Verificação e validação de requisitos (estratégia e aplicação) | [Verificação e validação](../../processo/verificacao-e-validacao.md), inspeções nas issues e reuniões com a FBr | Validação final com a FBr em 27/11, com o aceite do sistema ([DF73](../../requisitos/decisoes-fbr.md#df73)); inspeções registradas nas issues |
 | Organização e atualização de requisitos (estratégia e aplicação) | [Organização e atualização](../../visao-geral/organizacao-e-atualizacao.md) | Em uso |
 | DoR (definição e aplicação) | [DoR e DoD](../../requisitos/dor-dod.md) e o registro do DoR em cada issue | Registrado em 13 das 14 features do Ciclo 6, de 23 a 26/11, depois do início do código (seção "DoR aprovado depois do início do código" de [DoR e DoD](../../requisitos/dor-dod.md)); o RF65 espera a aprovação do termo pelo Jurídico da FBr, pedida até 30/11 |
-| DoD (definição e aplicação) | [DoR e DoD](../../requisitos/dor-dod.md) e o checklist de cada issue | Em andamento no Ciclo 6: demonstração e aceite da FBr (D5 e D6) registrados em 27/11 |
-| Escopo do produto (atualizado) | [Solução proposta](../../produto/solucao-proposta.md) e [Priorização e MVP](../../requisitos/priorizacao-e-mvp.md) | Pedidos da validação final registrados ([DF75](../../requisitos/decisoes-fbr.md#df75) a [DF78](../../requisitos/decisoes-fbr.md#df78)); revisão final no fechamento |
-| MVP (status atualizado e entregue totalmente) | [Features e backlog](../../visao-geral/backlog.md) e o [estado do Ciclo 6](index.md#ciclo-da-unidade) | Ciclos 3 a 6 integrados e aceitos pela FBr em 27/11 ([DF73](../../requisitos/decisoes-fbr.md#df73)); pedidos da validação final até 01/12 |
+| DoD (definição e aplicação) | [DoR e DoD](../../requisitos/dor-dod.md) e o checklist de cada issue | Ciclo 6: 10 das 14 features em "Aceita" na issue; o RF33, o RF45 e o RF49 esperam a verificação de um RNF (D4.5), e o RF65, o termo |
+| Escopo do produto (atualizado) | [Solução proposta](../../produto/solucao-proposta.md) e [Priorização e MVP](../../requisitos/priorizacao-e-mvp.md) | Pedidos da validação final registrados ([DF75](../../requisitos/decisoes-fbr.md#df75) a [DF78](../../requisitos/decisoes-fbr.md#df78)) e [limites do MVP](../../produto/solucao-proposta.md#limites-do-mvp) descritos |
+| MVP (status atualizado e entregue totalmente) | [Features e backlog](../../visao-geral/backlog.md) e o [estado do Ciclo 6](index.md#ciclo-da-unidade) | As 54 features integradas e com o aceite da FBr registrado (D6.1); 48 em "Aceita" na issue, e as outras 6 com o que falta em [Integrada não é promovida](../../visao-geral/execucao-do-processo.md#integrada-nao-e-promovida) |
 | Entrega do produto de software (disponível para uso) | [Publicação em produção](../../construcao/entrega-final.md#publicacao-em-producao) | Validação no ar; produção prevista para 30/11 |
 | Feedback final do cliente (gravação) | [Validação final com a FBr (27/11)](reunioes.md#validacao-final-com-a-fbr-2711), com o vídeo e a ata | Feito em 27/11: aceite da FBr ([DF73](../../requisitos/decisoes-fbr.md#df73)) |
-| Cronograma (evidências de execução) | [Cronograma geral](../../visao-geral/cronograma.md) e esta página | Em andamento |
-| Site do projeto (GitHub Pages) | Este site | Em andamento |
-| Vídeo de apresentação das entregas | — | A gravar |
+| Cronograma (evidências de execução) | [Cronograma geral](../../visao-geral/cronograma.md) e esta página | Fechamentos dos Ciclos 3 a 6 registrados |
+| Site do projeto (GitHub Pages) | Este site | Publicado a cada merge na `development` |
+| Vídeo de apresentação das entregas | — | Em edição |
