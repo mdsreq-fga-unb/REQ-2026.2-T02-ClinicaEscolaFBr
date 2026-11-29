@@ -97,7 +97,7 @@ _Rastreabilidade:_ Feature "Registrar solicitação de atendimento on-line" → 
 
 O sistema deve permitir que o interessado obtenha um comprovante eletrônico após a conclusão do registro da solicitação de atendimento.
 
-O comprovante deve apresentar o número único da inscrição, a data e a hora do registro e uma mensagem confirmando o recebimento da solicitação pela Clínica Escola FBr.
+O comprovante deve apresentar o número único da inscrição, a data e a hora do registro e uma mensagem confirmando o recebimento da solicitação pela Clínica Escola FBr. Uma cópia do comprovante também é enviada ao e-mail informado na inscrição (DF76).
 
 O documento deve informar que o comprovante representa exclusivamente o registro da inscrição e não constitui confirmação de vaga, agendamento ou início do atendimento psicológico.
 
@@ -112,6 +112,8 @@ _Critérios de aceitação:_
 - Nenhum comprovante é emitido para inscrição que não foi concluída.
 
 - O comprovante não contém a queixa nem dados clínicos desnecessários à confirmação do registro.
+
+- O comprovante também é enviado, uma vez, ao e-mail informado na inscrição, com o número, a data e a hora do registro e o mesmo aviso sobre a triagem e as vagas, sem dados clínicos; a falha no envio não desfaz a inscrição, e a repetição do mesmo envio não manda outro e-mail (pedido da FBr na validação final de 27/11/2026).
 
 _Rastreabilidade:_ Feature "Emitir comprovante de inscrição" → CP1 — Inscrição on-line → OE1/OE4. Dependência: RF1.{{ origem("RF2") }}
 
