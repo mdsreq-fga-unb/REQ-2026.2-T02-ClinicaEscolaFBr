@@ -15,6 +15,7 @@ import os
 import posixpath
 import re
 import subprocess
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -28,6 +29,9 @@ PAGINA_RNF = "requisitos/nao-funcionais.md"
 PAGINA_DF = "requisitos/decisoes-fbr.md"
 PAGINA_BACKLOG = "requisitos/priorizacao-e-mvp.md"
 REPO = "https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr"
+PAGINA_SISTEMA = "construcao/mvp-no-sistema.md"
+# Os links das telas levam à validação, que tem dados fictícios e contas de demonstração.
+VALIDACAO = "https://validacao.clinica.fbr.edu.br"
 
 MOSCOW = {4: "Must have", 3: "Should have", 2: "Could have", 1: "Won't have now"}
 
@@ -123,6 +127,7 @@ class Catalogo:
             c["features"] = sum(1 for r in self.rfs if r.get("mvp") and r.get("ciclo") == numero)
         self.por_codigo = {r["id"]: r for r in self.rfs + self.rnfs}
         self.df = {d["id"]: d for d in self.decisoes}
+        self.sistema = dados.get("sistema", {})
         self.pagina = PAGINA_BACKLOG
 
     # ---- Contagens -------------------------------------------------------
@@ -287,9 +292,16 @@ class Catalogo:
         texto = f"Ciclo {r['ciclo']} · {r['estado']}"
         if r.get("issue"):
             texto += f" ({self.issue(r)})"
+        texto += f", {self.fonte_do_estado(r)}"
         if r.get("entrega"):
             texto += f". Entrega {r['entrega']}"
         return texto
+
+    def fonte_do_estado(self, r):
+        """De onde veio o estado exibido e de quando é (issue #340)."""
+        if r.get("estado_fonte") == "issue":
+            return f"estado lido da issue em {self.dados['estado_lido_em']}"
+        return f"estado do catálogo de {self.dados['atualizado_em']}"
 
     def registro(self, codigo):
         r = self.por_codigo[codigo]
@@ -300,7 +312,11 @@ class Catalogo:
             prioridade = (f"{MOSCOW[r['valor']]} (valor {r['valor']}) · esforço técnico "
                           f"{decimal_br(esforco_decimal(r))} · {decisao} "
                           f"([definição do MVP]({self.href(PAGINA_BACKLOG + '#1023-definicao-do-mvp')}))")
-            return f"_Prioridade:_ {prioridade}.\n\n_Entrega e situação:_ {self._situacao_rf(r)}."
+            texto = f"_Prioridade:_ {prioridade}.\n\n_Entrega e situação:_ {self._situacao_rf(r)}."
+            if codigo in self.sistema:
+                s = self.sistema[codigo]
+                texto += f"\n\n_No sistema:_ {s['perfil']} · {self._onde(s)}."
+            return texto
         # RNF: linhas no mesmo parágrafo de "Classificação" e "Rastreabilidade"
         if r.get("removido") or r.get("consolidado_em"):
             return f"Entrega e situação: {self._situacao_rnf(r)}."
@@ -386,10 +402,12 @@ class Catalogo:
             (r for r in self.rfs if r.get("mvp") and r.get("ciclo") in numeros),
             key=lambda r: (r["ciclo"], r["ordem"]),
         )
-        linhas = ["| Ciclo | Feature (RF) | Líder de Feature | Estado da feature | Issue |", "| --- | --- | --- | --- | --- |"]
+        linhas = ["| Ciclo | Feature (RF) | Líder de Feature | Estado da feature | Fonte do estado | Issue |",
+                  "| --- | --- | --- | --- | --- | --- |"]
         for r in itens:
+            fonte = self.fonte_do_estado(r).replace("estado lido da ", "").replace("estado do ", "")
             linhas.append(
-                f"| {r['ciclo']} | {self.link(r['id'])} — {r['nome']} | {r['lider']} | {r.get('estado', 'Planejada')} | {self.issue(r)} |"
+                f"| {r['ciclo']} | {self.link(r['id'])} — {r['nome']} | {r['lider']} | {r.get('estado', 'Planejada')} | {fonte} | {self.issue(r)} |"
             )
         contagem = {}
         for r in itens:
@@ -436,6 +454,58 @@ class Catalogo:
         if not itens:
             return "—"
         return "<span>" + "<br>".join(f"{self.link(r['id'])} {r['nome']}" for r in itens) + "</span>"
+
+    # ---- O MVP no sistema ------------------------------------------------
+    @staticmethod
+    def _onde(s):
+        """Caminho da feature na tela, com link para a validação: o caminho inteiro,
+        quando há uma rota só, ou cada trecho que tem tela própria por perfil."""
+        if s.get("rota"):
+            return f"[{s['onde']}]({VALIDACAO}{s['rota']})"
+        texto = s["onde"]
+        for trecho, rota in (s.get("links") or {}).items():
+            texto = texto.replace(trecho, f"[{trecho}]({VALIDACAO}{rota})", 1)
+        return texto
+
+    @staticmethod
+    def _ancora(texto):
+        sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
+        return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
+
+    def mvp_no_sistema(self):
+        """As features do MVP como cartões, na ordem da jornada: área e conjunto de
+        features do FDD, e em cada cartão o RF, o estado, quem usa, o caminho na
+        tela e a issue. O estado é o da issue, como nas outras visões."""
+        mvp = [r for r in self.rfs if r.get("mvp") and not r.get("removido")]
+        aceitas = sum(1 for r in mvp if r["estado"] == "Aceita")
+        saida = [f"Das {len(mvp)} features do MVP, {aceitas} estão aceitas pela FBr. "
+                 "O estado de cada cartão é o da issue da feature, lido na publicação do site."]
+        ordem = {a: n for n, a in enumerate(self.JORNADA)}
+        conjuntos = sorted(self.dados["conjuntos"], key=lambda c: ordem.get(c["area"], len(ordem)))
+        area_atual = None
+        for c in conjuntos:
+            membros = sorted((self.por_codigo[x] for x in c["rfs"] if x in self.sistema), key=lambda r: r["ordem"])
+            if not membros:
+                continue
+            if c["area"] != area_atual:
+                area_atual = c["area"]
+                saida.append(f"## {area_atual} {{ #{self._ancora(area_atual)} }}")
+            saida.append(f"### {c['conjunto']} {{ #{self._ancora(c['conjunto'])} }}")
+            cartoes = ['<div class="sistema-cards" markdown>', ""]
+            for r in membros:
+                s = self.sistema[r["id"]]
+                estado = r["estado"]
+                classe = "ok" if estado == "Aceita" else "andamento"
+                cartoes.append(
+                    f'- <span class="sc-topo">[{r["id"]}]({self.href(PAGINA_RF + "#" + r["id"].lower())})'
+                    f'<span class="sc-estado sc-estado--{classe}">{estado}</span></span>'
+                    f'<strong>{r["nome"]}</strong>'
+                    f'<span class="sc-linha"><span class="sc-rotulo">Quem usa</span>{s["perfil"]}</span>'
+                    f'<span class="sc-linha"><span class="sc-rotulo">No sistema</span>{self._onde(s)}</span>'
+                    f'<span class="sc-linha sc-issue">Evidências na issue {self.issue(r)}</span>')
+            cartoes += ["", "</div>"]
+            saida.append("\n".join(cartoes))
+        return "\n\n".join(saida)
 
     def tabela_posteriores(self):
         linhas = ["| Feature (RF) | CP | Líder de Feature | Issue |", "| --- | --- | --- | --- |"]
@@ -531,11 +601,15 @@ def aplicar_github(dados, issues, milestones):
             continue
         estado = estado_da_issue(corpos[int(r["issue"])])
         atual = r.get("estado", "Planejada")
-        # O yml é atualizado na PR que conclui o código, antes de o checklist da issue
-        # chegar lá; por isso vale o marco mais adiantado dos dois.
-        if estado and ORDEM_ESTADOS.index(estado) > ORDEM_ESTADOS.index(atual):
-            mudancas.append(f"{r['id']}: {atual} -> {estado}")
-            r["estado"] = estado
+        # O estado efetivo é o da issue, onde o checklist do DoD guarda as evidências:
+        # o marco só conta quando a evidência foi registrada, mesmo que o código já
+        # tenha entrado e o catálogo esteja adiantado (issues #337 e #340). Sem um
+        # estado válido na issue, vale o catálogo.
+        if estado:
+            r["estado_fonte"] = "issue"
+            if estado != atual:
+                mudancas.append(f"{r['id']}: {atual} -> {estado}")
+                r["estado"] = estado
     situacoes = situacao_dos_ciclos(milestones)
     for c in dados["ciclos"]:
         status = situacoes.get(c["numero"])
@@ -559,6 +633,7 @@ def sincronizar_com_github(dados):
         return False
     for mudanca in aplicar_github(dados, issues, milestones):
         print(f"catalogo: {mudanca}")
+    dados["estado_lido_em"] = datetime.datetime.now(BRASILIA).strftime("%d/%m/%Y")
     return True
 
 
@@ -600,7 +675,7 @@ def define_env(env):
     for nome in ("tabela_consolidada", "tabela_mvp", "lista_fora_do_mvp", "matriz", "tabela_rnfs",
                  "indice", "origem", "registro", "tabela_decisoes", "tabela_situacao_ciclos",
                  "tabela_ciclo", "tabela_andamento", "tabela_posteriores", "tabela_conjuntos", "link", "rfs_da_cp",
-                 "mapa_historias"):
+                 "mapa_historias", "mvp_no_sistema"):
         env.macro(na_pagina(getattr(cat, nome)), nome)
     env.variables["composicao_mvp"] = cat.composicao_mvp()
 

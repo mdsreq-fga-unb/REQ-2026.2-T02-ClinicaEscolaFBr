@@ -7,9 +7,12 @@ Falha (código 1) quando:
 - o nome no catálogo é diferente do título do registro;
 - um registro não usa as macros de Origem e de Prioridade/Entrega;
 - um campo do catálogo está fora do formato (CP, escalas, ciclo, estado, dependências);
+- um RF do MVP depende de um RF fora do MVP ou que vem depois dele no backlog, sem o
+  motivo registrado em depende_depois;
 - uma decisão (DF) citada não existe, ou o texto de um requisito cita uma DF que
   não está na Origem dele (o vínculo requisito-decisão tem um sentido só, AUD-32);
-- um link para uma decisão não leva a âncora da linha (decisoes-fbr.md#dfnn).
+- um link para uma decisão não leva a âncora da linha (decisoes-fbr.md#dfnn);
+- uma feature do MVP não diz onde aparece no sistema (bloco "sistema").
 """
 
 import re
@@ -124,6 +127,25 @@ def main():
             for d in r.get(campo, []):
                 if d not in rfs or rfs[d].get("removido"):
                     erro(f"{c}: {campo} cita {d}, que não existe ou foi removido")
+        for d, motivo in (r.get("depende_depois") or {}).items():
+            if d not in r.get("depende", []):
+                erro(f"{c}: depende_depois cita {d}, que não está em depende")
+            if not str(motivo or "").strip():
+                erro(f"{c}: depende_depois de {d} sem o motivo")
+    # Dependências na ordem do backlog: uma feature do MVP só é demonstrável quando as
+    # features de que depende já foram construídas antes dela (issue #337).
+    for r in dados["rfs"]:
+        if r.get("removido") or not r.get("mvp"):
+            continue
+        for d in r.get("depende", []):
+            dep = rfs.get(d)
+            if not dep or dep.get("removido"):
+                continue
+            if not dep.get("mvp"):
+                erro(f"{r['id']}: depende de {d}, que está fora do MVP")
+            elif (dep.get("ciclo"), dep.get("ordem")) > (r.get("ciclo"), r.get("ordem")) \
+                    and d not in (r.get("depende_depois") or {}):
+                erro(f"{r['id']}: depende de {d}, que vem depois no backlog (ciclo {dep.get('ciclo')}, ordem {dep.get('ordem')})")
     esperado = list(range(1, len(ordens) + 1))
     if sorted(o for o in ordens if o is not None) != esperado:
         erro("backlog: a ordem dos RFs do MVP deve ir de 1 a N, sem lacunas")
@@ -155,6 +177,25 @@ def main():
         erro(f"conjuntos: {x} não está em nenhum conjunto de features")
     for x in {x for x in nos_conjuntos if nos_conjuntos.count(x) > 1}:
         erro(f"conjuntos: {x} aparece em mais de um conjunto")
+
+    # ---- Onde cada feature aparece no sistema ---------------------------------
+    sistema = dados.get("sistema", {})
+    do_mvp = {c for c, r in rfs.items() if r.get("mvp") and not r.get("removido")}
+    for x in sorted(do_mvp - sistema.keys()):
+        erro(f"sistema: {x} é do MVP e não diz onde aparece no sistema")
+    for x in sorted(sistema.keys() - do_mvp):
+        erro(f"sistema: {x} não é uma feature do MVP")
+    for x, s in sistema.items():
+        if not s.get("perfil") or not s.get("onde"):
+            erro(f"sistema: {x} precisa de perfil e onde")
+        if s.get("rota") and s.get("links"):
+            erro(f"sistema: {x} tem rota e links; use um dos dois")
+        for rota in [s.get("rota")] + list((s.get("links") or {}).values()):
+            if rota and not re.fullmatch(r"/[a-z0-9/-]+", str(rota)):
+                erro(f"sistema: {x} tem rota fora do formato /caminho")
+        for trecho in (s.get("links") or {}):
+            if trecho not in s.get("onde", ""):
+                erro(f"sistema: {x} liga o trecho {trecho!r}, que não está em onde")
 
     # ---- Links para as decisões ----------------------------------------------
     for pagina in sorted(DOCS.rglob("*.md")):
