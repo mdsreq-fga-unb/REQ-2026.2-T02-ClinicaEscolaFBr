@@ -216,6 +216,12 @@ const ORIGENS_EXIGIDAS = {
   // A emissão da declaração em até 3 interações (e2e) e o teste de tarefa com
   // pessoas da secretaria e pacientes ou responsáveis (registro).
   RNF41: ["e2e", "registro"],
+  // O conteúdo da declaração: o que a API devolve (api) e a folha que o site monta
+  // para imprimir (web), e a revisão do modelo vigente da clínica (registro).
+  RNF37: ["api", "web", "registro"],
+  // A emissão fiel ao registro da sessão (api) e a parte da reemissão e da
+  // verificação pública, que depende do RF46 e do RF47 (registro).
+  RNF44: ["api", "registro"],
 };
 
 const temOrigem = (linha, origem) =>
