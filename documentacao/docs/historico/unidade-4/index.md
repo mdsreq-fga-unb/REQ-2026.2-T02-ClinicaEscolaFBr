@@ -34,6 +34,7 @@ Estado de cada feature do Ciclo 6, copiado das issues para o [catálogo de requi
 
 <div class="unit-cards" markdown>
 
+- [:material-monitor-dashboard: **O MVP no sistema** Onde cada feature do MVP aparece no sistema, ligada ao seu requisito e à issue, na ordem da jornada.](../../construcao/mvp-no-sistema.md)
 - [:material-calendar-month-outline: **Cronograma e Entregas** Atividades do Ciclo 6 e os entregáveis da unidade, com onde está cada um.](cronograma.md)
 - [:material-forum-outline: **Reuniões** Registros e atas das reuniões da unidade, com a validação final com a FBr.](reunioes.md)
 - [:material-rocket-launch-outline: **Entrega final** Datas, ordem de integração, roteiro de homologação e publicação em produção.](../../construcao/entrega-final.md)
