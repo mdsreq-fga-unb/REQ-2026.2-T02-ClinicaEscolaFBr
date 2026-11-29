@@ -73,6 +73,8 @@ rfs:
   ordem: 1
   lider: Jônatas
   depende: [RF57]
+  depende_depois:
+    RF57: O RF1 foi construído no Ciclo 3, antes do termo de consentimento; o RF57 entrou no Ciclo 4, e até lá a inscrição pública ficou fechada na produção.
   issue: 88
   estado: Aceita
   origem: [DF02, DF07, DF24, DF35, DF43, DF47, DF48, DF51, DF56, DF60, DF64, DF75]

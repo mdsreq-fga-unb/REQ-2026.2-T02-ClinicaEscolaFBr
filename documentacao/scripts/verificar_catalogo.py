@@ -7,7 +7,8 @@ Falha (código 1) quando:
 - o nome no catálogo é diferente do título do registro;
 - um registro não usa as macros de Origem e de Prioridade/Entrega;
 - um campo do catálogo está fora do formato (CP, escalas, ciclo, estado, dependências);
-- um RF do MVP depende de um RF fora do MVP ou que vem depois dele no backlog;
+- um RF do MVP depende de um RF fora do MVP ou que vem depois dele no backlog, sem o
+  motivo registrado em depende_depois;
 - uma decisão (DF) citada não existe, ou o texto de um requisito cita uma DF que
   não está na Origem dele (o vínculo requisito-decisão tem um sentido só, AUD-32);
 - um link para uma decisão não leva a âncora da linha (decisoes-fbr.md#dfnn).
@@ -125,6 +126,11 @@ def main():
             for d in r.get(campo, []):
                 if d not in rfs or rfs[d].get("removido"):
                     erro(f"{c}: {campo} cita {d}, que não existe ou foi removido")
+        for d, motivo in (r.get("depende_depois") or {}).items():
+            if d not in r.get("depende", []):
+                erro(f"{c}: depende_depois cita {d}, que não está em depende")
+            if not str(motivo or "").strip():
+                erro(f"{c}: depende_depois de {d} sem o motivo")
     # Dependências na ordem do backlog: uma feature do MVP só é demonstrável quando as
     # features de que depende já foram construídas antes dela (issue #337).
     for r in dados["rfs"]:
@@ -136,7 +142,8 @@ def main():
                 continue
             if not dep.get("mvp"):
                 erro(f"{r['id']}: depende de {d}, que está fora do MVP")
-            elif (dep.get("ciclo"), dep.get("ordem")) > (r.get("ciclo"), r.get("ordem")):
+            elif (dep.get("ciclo"), dep.get("ordem")) > (r.get("ciclo"), r.get("ordem")) \
+                    and d not in (r.get("depende_depois") or {}):
                 erro(f"{r['id']}: depende de {d}, que vem depois no backlog (ciclo {dep.get('ciclo')}, ordem {dep.get('ordem')})")
     esperado = list(range(1, len(ordens) + 1))
     if sorted(o for o in ordens if o is not None) != esperado:
