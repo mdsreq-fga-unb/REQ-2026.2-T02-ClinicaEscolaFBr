@@ -205,7 +205,8 @@ ${web ? `<p>Para acompanhar a situação da inscrição, acesse <a href="${web}/
     } catch (erro) {
       // Só o número e o código do erro. O erro inteiro não vai para o log, porque a
       // resposta do servidor SMTP costuma repetir o endereço do destinatário.
-      const { code, responseCode } = erro as {
+      // Um throw sem objeto não pode derrubar a API: o envio roda com void.
+      const { code, responseCode } = (erro ?? {}) as {
         code?: string;
         responseCode?: number;
       };
