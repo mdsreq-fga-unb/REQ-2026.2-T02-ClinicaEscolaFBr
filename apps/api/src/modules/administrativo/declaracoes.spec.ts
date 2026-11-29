@@ -432,7 +432,7 @@ describe('Sessões com presença registrada e declaração de comparecimento (RF
     const auditoriaDe = (operacao: string) =>
       db.select().from(auditoria).where(eq(auditoria.operacao, operacao));
 
-    it('o paciente verificado emite a declaração da sessão com presença, com os dados do modelo da FBr, e a emissão fica registrada (DF70)', async () => {
+    it('o paciente verificado emite a declaração da sessão com presença, com os dados do modelo da FBr, e a emissão fica registrada (DF70, RNF44)', async () => {
       const res = await emitirComo(s1105, await verificar(inscricaoA)).expect(
         201,
       );
@@ -469,7 +469,7 @@ describe('Sessões com presença registrada e declaração de comparecimento (RF
       });
     });
 
-    it('não traz nenhum dado clínico nem documento do paciente', async () => {
+    it('não traz nenhum dado clínico nem documento do paciente (RNF37)', async () => {
       const res = await emitirComo(s1105, await verificar(inscricaoA)).expect(
         201,
       );
@@ -478,7 +478,7 @@ describe('Sessões com presença registrada e declaração de comparecimento (RF
       );
     });
 
-    it('não traz o estagiário, o supervisor nem o CRP: o psicólogo responsável assina e carimba no papel (DF70, DF71)', async () => {
+    it('não traz o estagiário, o supervisor nem o CRP: o psicólogo responsável assina e carimba no papel (DF70, DF71, RNF37)', async () => {
       const res = await emitirComo(s1029, await verificar(inscricaoA)).expect(
         201,
       );
