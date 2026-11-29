@@ -96,7 +96,7 @@ _Rastreabilidade:_ Feature "Registrar solicitação de atendimento on-line" → 
 
 O sistema deve permitir que o interessado obtenha um comprovante eletrônico após a conclusão do registro da solicitação de atendimento.
 
-O comprovante deve apresentar o número único da inscrição, a data e a hora do registro e uma mensagem confirmando o recebimento da solicitação pela Clínica Escola FBr.
+O comprovante deve apresentar o número único da inscrição, a data e a hora do registro e uma mensagem confirmando o recebimento da solicitação pela Clínica Escola FBr. Uma cópia do comprovante também é enviada ao e-mail informado na inscrição (DF76).
 
 O documento deve informar que o comprovante representa exclusivamente o registro da inscrição e não constitui confirmação de vaga, agendamento ou início do atendimento psicológico.
 

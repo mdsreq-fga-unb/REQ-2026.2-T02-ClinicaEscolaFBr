@@ -163,7 +163,10 @@ export class InscricaoService {
       });
       // O comprovante também vai para o e-mail (DF76), depois do commit e fora da
       // resposta: a falha no envio não desfaz a inscrição, e a repetição do mesmo
-      // envio (a mesma chave) não manda outro e-mail.
+      // envio (a mesma chave) não manda outro e-mail. Ao contrário do cancelamento
+      // (RF17), o resultado do envio não é gravado para a secretaria acompanhar, e
+      // isso é de propósito: o comprovante continua na tela, e o e-mail é só uma
+      // prova a mais para o inscrito. A falha fica apenas no log.
       if (nova && pessoais.email)
         void this.enviarComprovante(pessoais.email, comprovante);
       return comprovante;
@@ -200,10 +203,15 @@ ${web ? `<p>Para acompanhar a situação da inscrição, acesse <a href="${web}/
 <p>Se você não fez esta inscrição, procure a secretaria da clínica.</p>`,
       );
     } catch (erro) {
-      // Só o número: o erro do envio não leva dado da inscrição para o log.
+      // Só o número e o código do erro. O erro inteiro não vai para o log, porque a
+      // resposta do servidor SMTP costuma repetir o endereço do destinatário.
+      const { code, responseCode } = erro as {
+        code?: string;
+        responseCode?: number;
+      };
+      const motivo = [code, responseCode].filter(Boolean).join(' ') || 'erro';
       this.logger.error(
-        `Comprovante da inscrição ${comprovante.numero} não enviado`,
-        erro,
+        `Comprovante da inscrição ${comprovante.numero} não enviado (${motivo})`,
       );
     }
   }
