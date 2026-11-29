@@ -211,11 +211,20 @@ const ORIGENS_EXIGIDAS = {
   RNF24: ["e2e", "leitor-de-tela"],
   // Ferramenta automática (e2e) e a inspeção com teclado e leitor de tela.
   RNF56: ["e2e", "leitor-de-tela"],
+  // A mesma meta do RNF56 nas telas da declaração (RF44 e RF45): teclado e
+  // contraste (e2e) e o leitor de tela de verdade.
+  RNF43: ["e2e", "leitor-de-tela"],
   // As 3 interações (e2e) e o teste de tarefa com pessoas (registro).
   RNF22: ["e2e", "registro"],
   // A emissão da declaração em até 3 interações (e2e) e o teste de tarefa com
   // pessoas da secretaria e pacientes ou responsáveis (registro).
   RNF41: ["e2e", "registro"],
+  // O conteúdo da declaração: o que a API devolve (api) e a folha que o site monta
+  // para imprimir (web), e a revisão do modelo vigente da clínica (registro).
+  RNF37: ["api", "web", "registro"],
+  // A emissão fiel ao registro da sessão (api) e a parte da reemissão e da
+  // verificação pública, que depende do RF46 e do RF47 (registro).
+  RNF44: ["api", "registro"],
 };
 
 const temOrigem = (linha, origem) =>
