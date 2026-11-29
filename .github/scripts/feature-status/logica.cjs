@@ -92,13 +92,14 @@ function registroDoRPreenchido(corpo) {
 }
 
 // Resultado da avaliação mais recente do registro do DoR: o último "Resultado:"
-// da seção, com ou sem negrito. Uma avaliação antiga mantida acima da nova não
-// conta; "Resultado anterior:" também não.
+// da seção, com ou sem negrito e com ou sem a data entre parênteses
+// ("Resultado (06/11):"). Uma avaliação antiga mantida acima da nova não conta;
+// "Resultado anterior:" também não.
 function resultadoDoRegistroDoR(corpo) {
   const trecho = trechoDoRegistroDoR(corpo);
   if (trecho === null) return null;
   const linhas = [
-    ...trecho.matchAll(/^\s*\**\s*Resultado\s*:\s*\**\s*(.+?)\s*$/gim),
+    ...trecho.matchAll(/^\s*\**\s*Resultado\s*(?:\([^)\n]*\)\s*)?:\s*\**\s*(.+?)\s*$/gim),
   ];
   return linhas.length ? linhas[linhas.length - 1][1] : null;
 }
@@ -199,10 +200,11 @@ function issuesCitadas(...textos) {
 const mexeNoCodigo = (arquivos) =>
   arquivos.some((a) => /^(apps|packages)\//.test(a));
 
-// Critérios do DoR que são do Líder de Feature: entender e estimar a feature
-// (R8.1) e identificar as integrações e a massa de teste (R8.3). Uma PR com o
-// código da feature, aberta pelo próprio Líder, mostra os dois.
-const ITENS_DO_LIDER = ["R8.1", "R8.3"];
+// Critério do DoR que a PR do Líder de Feature mostra: as integrações e a massa
+// de teste identificadas (R8.3, [R]). O R8.1, entender e estimar a feature, é
+// [B] e vem antes do código (seção 9.1.9): o Líder o marca na issue antes de
+// abrir a PR, e a verificação "DoR aprovado antes do código" o exige.
+const ITENS_DO_LIDER = ["R8.3"];
 
 // O Líder da feature é quem está atribuído à issue.
 const ehLider = (issue, login) =>

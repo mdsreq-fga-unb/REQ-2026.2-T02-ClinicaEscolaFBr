@@ -233,6 +233,19 @@ test("featuresSemDoR recusa o registro com o resultado Não pronta", () => {
   );
 });
 
+test("featuresSemDoR recusa a feature que só falta o R8.1, mesmo com a PR do Líder", () => {
+  const semR81 = dorPronto(ISSUE).replace("- [x] R8.1 ", "- [ ] R8.1 ");
+  const issue = {
+    number: 88,
+    title: "CP1 — Feature",
+    body: semR81,
+    assignees: [{ login: "jonatas" }],
+  };
+  assert.ok(!L.ITENS_DO_LIDER.includes("R8.1"));
+  assert.ok(L.ehLider(issue, "jonatas"));
+  assert.deepEqual(L.featuresSemDoR([issue]), [88]);
+});
+
 test("featuresSemDoR usa só o último resultado da seção do registro do DoR", () => {
   const pronta = dorPronto(ISSUE);
   const comHistorico = pronta.replace(
@@ -248,6 +261,10 @@ test("featuresSemDoR usa só o último resultado da seção do registro do DoR",
     "Resultado: Pronta",
     "Resultado: Pronta\nResultado anterior: Não pronta",
   );
+  const comData = pronta.replace(
+    "Resultado: Pronta",
+    "Resultado (06/11): Pronta\nResultado (26/11): Não pronta",
+  );
   const feature = (number, body) => ({ number, title: "CP1 — Feature", body });
   assert.deepEqual(
     L.featuresSemDoR([
@@ -255,9 +272,11 @@ test("featuresSemDoR usa só o último resultado da seção do registro do DoR",
       feature(2, naoProntaEmNegrito),
       feature(3, foraDoRegistro),
       feature(4, anterior),
+      feature(5, comData),
     ]),
-    [2],
+    [2, 5],
   );
+  assert.equal(L.resultadoDoRegistroDoR(comData), "Não pronta");
   assert.equal(L.resultadoDoRegistroDoR(comHistorico), "Pronta");
   assert.equal(L.resultadoDoRegistroDoR("sem a seção"), null);
 });
