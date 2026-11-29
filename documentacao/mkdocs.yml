@@ -178,6 +178,7 @@ nav:
       - Estudo de FDD: processo/estudo-fdd.md
       - Utilização de IA e ferramentas de apoio: processo/uso-de-ia.md
   - Construção do MVP:
+      - O MVP no sistema: construcao/mvp-no-sistema.md
       - Arquitetura técnica: construcao/arquitetura.md
       - Projeto das features: construcao/projeto-features.md
       - Protótipos: construcao/prototipos.md
