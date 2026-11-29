@@ -1964,3 +1964,62 @@ conjuntos:
   rfs: [RF61, RF62]
   lider: Gabriel
   conclusao: null
+
+# Onde cada feature do MVP aparece no sistema: quem usa e o caminho na tela.
+# "rota" é o endereço da tela no ambiente de validação, quando a feature tem uma tela só; quando
+# ela aparece em telas diferentes por perfil, "links" liga cada trecho de "onde" à sua tela.
+sistema:
+  RF1: {perfil: "Paciente ou responsável", onde: "Inscrição", rota: /inscricao}
+  RF2: {perfil: "Paciente ou responsável", onde: "Comprovante, ao concluir a inscrição", rota: /inscricao}
+  RF4: {perfil: "Coordenação e supervisor", onde: "Triagem → inscrição", rota: /triagem}
+  RF6: {perfil: "Coordenação e supervisor", onde: "Triagem → Registrar prioridade clínica", rota: /triagem}
+  RF7: {perfil: "Coordenação", onde: "Fila de espera", rota: /fila}
+  RF8: {perfil: "Paciente ou responsável", onde: "Consultar inscrição", rota: /consultar}
+  RF10: {perfil: "Secretaria e estagiário", onde: "Agendar sessão", rota: /agendar-sessao}
+  RF11: {perfil: "Estagiário, supervisor e secretaria", onde: "Agenda", rota: /agenda}
+  RF14: {perfil: "Paciente ou responsável", onde: "Link do e-mail da sessão → Confirmar presença"}
+  RF15: {perfil: "Paciente ou responsável", onde: "Link do e-mail da sessão → Cancelar"}
+  RF16: {perfil: "Estagiário, supervisor e secretaria", onde: "Prontuário ou Agenda → Cancelar sessão → Ausência do estagiário", links: {"Agenda": /agenda}}
+  RF17: {perfil: "Secretaria", onde: "Agenda → aviso de ausência do estagiário", rota: /agenda}
+  RF18: {perfil: "Coordenação e supervisor", onde: "Distribuição de casos", rota: /distribuicao}
+  RF20: {perfil: "Coordenação", onde: "Distribuição de casos → Distribuir", rota: /distribuicao}
+  RF21: {perfil: "Supervisor", onde: "Meus casos → Vincular estagiário", rota: /meus-casos}
+  RF22: {perfil: "Equipe da clínica", onde: "Pacientes → ficha (secretaria e coordenação) ou prontuário → Responsáveis", links: {"Pacientes": /pacientes}}
+  RF23: {perfil: "Estagiário e supervisor", onde: "Meus pacientes (estagiário) e Meus casos (supervisor)", links: {"Meus pacientes": /meus-pacientes, "Meus casos": /meus-casos}}
+  RF25: {perfil: "Supervisor e coordenação", onde: "Meus casos (supervisor) ou Pacientes → ficha (coordenação) → Transferir caso", links: {"Meus casos": /meus-casos, "Pacientes": /pacientes}}
+  RF27: {perfil: "Estagiário, supervisor e coordenação", onde: "Meus pacientes (estagiário) ou Meus casos (supervisor) → Abrir prontuário; Pacientes → ficha → Ver prontuário (coordenação)", links: {"Meus pacientes": /meus-pacientes, "Meus casos": /meus-casos, "Pacientes": /pacientes}}
+  RF28: {perfil: "Estagiário", onde: "Prontuário → Sessões do ciclo → Registrar evolução"}
+  RF29: {perfil: "Estagiário e supervisor", onde: "Prontuário → Evoluções → Corrigir"}
+  RF30: {perfil: "Estagiário e supervisor", onde: "Prontuário → Evoluções → Complementar"}
+  RF31: {perfil: "Estagiário, supervisor e coordenação", onde: "Prontuário → Evolução da sessão"}
+  RF32: {perfil: "Estagiário, supervisor e coordenação", onde: "Prontuário → Histórico de evoluções"}
+  RF33: {perfil: "Estagiário, supervisor e secretaria", onde: "Prontuário → Relatório final"}
+  RF34: {perfil: "Estagiário e secretaria", onde: "Agenda, ficha ou prontuário → Registrar falta do paciente", links: {"Agenda": /agenda}}
+  RF35: {perfil: "Secretaria, coordenação, estagiário e supervisor", onde: "Pacientes → ficha → faltas no ciclo (secretaria e coordenação); Meus pacientes (estagiário) ou Meus casos (supervisor) → ficha → faltas no ciclo", links: {"Pacientes": /pacientes, "Meus pacientes": /meus-pacientes, "Meus casos": /meus-casos}}
+  RF36: {perfil: "Secretaria, estagiário e coordenação", onde: "Alerta no topo das telas e na ficha do paciente"}
+  RF37: {perfil: "Secretaria e coordenação", onde: "Alerta de faltas → Avaliar desligamento"}
+  RF38: {perfil: "Coordenação", onde: "Pacientes → ficha → Reverter desligamento", rota: /pacientes}
+  RF39: {perfil: "Supervisor e coordenação", onde: "Faltas dos estagiários", rota: /faltas-estagiarios}
+  RF40: {perfil: "Coordenação", onde: "Faltas dos estagiários → faltas no semestre", rota: /faltas-estagiarios}
+  RF41: {perfil: "Secretaria", onde: "Contribuição social ou ficha do paciente → Registrar pagamento", links: {"Contribuição social": /contribuicoes}}
+  RF42: {perfil: "Secretaria e coordenação", onde: "Contribuição social", rota: /contribuicoes}
+  RF43: {perfil: "Secretaria", onde: "Agendar sessão, com a contribuição pendente", rota: /agendar-sessao}
+  RF44: {perfil: "Secretaria e paciente", onde: "Declarações (paciente) e Pacientes → ficha (secretaria)", links: {"Declarações": /declaracoes, "Pacientes": /pacientes}}
+  RF45: {perfil: "Secretaria e paciente", onde: "Declarações (paciente) ou Pacientes → ficha → Sessões com presença registrada (secretaria) → Emitir declaração", links: {"Declarações": /declaracoes, "Pacientes": /pacientes}}
+  RF48: {perfil: "Coordenação", onde: "Indicadores", rota: /indicadores}
+  RF49: {perfil: "Coordenação", onde: "Indicadores → Exportar PDF", rota: /indicadores}
+  RF50: {perfil: "Todos os perfis", onde: "Entrar no sistema", rota: /entrar}
+  RF51: {perfil: "Todos os perfis", onde: "Botão Sair, no fim do menu"}
+  RF52: {perfil: "Paciente ou responsável", onde: "Consultar inscrição → código enviado ao e-mail", rota: /consultar}
+  RF53: {perfil: "Coordenação", onde: "Usuários → Cadastrar usuário", rota: /usuarios}
+  RF54: {perfil: "Coordenação", onde: "Usuários → Desativar", rota: /usuarios}
+  RF55: {perfil: "Todos os perfis", onde: "Prontuário: quem não tem vínculo com o caso vê o acesso negado"}
+  RF56: {perfil: "Coordenação", onde: "Registro de acessos", rota: /acessos-prontuario}
+  RF57: {perfil: "Paciente ou responsável", onde: "Inscrição → termo de consentimento", rota: /inscricao}
+  RF63: {perfil: "Supervisor e coordenação", onde: "Sinalizações de reprovação", rota: /sinalizacoes-reprovacao}
+  RF64: {perfil: "Coordenação", onde: "Sinalizações de reprovação → Registrar decisão", rota: /sinalizacoes-reprovacao}
+  RF65: {perfil: "Secretaria", onde: "Pacientes → ficha → Revogar consentimento", rota: /pacientes}
+  RF66: {perfil: "Supervisor", onde: "Meus casos → Vincular estagiário (o prontuário é criado no vínculo)", rota: /meus-casos}
+  RF67: {perfil: "Supervisor", onde: "Prontuário → Evoluções → Validar evolução"}
+  RF68: {perfil: "Estagiário e supervisor", onde: "Prontuário → Alta"}
+  RF69: {perfil: "Estagiário", onde: "Prontuário → Dados iniciais"}
