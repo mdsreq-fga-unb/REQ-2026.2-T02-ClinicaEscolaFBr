@@ -305,6 +305,27 @@ test("RNF51 e RNF52 exigem os testes e o registro da implantação", () => {
   );
 });
 
+test("RNF43 exige o e2e e o teste com o leitor de tela, como o RNF56", () => {
+  const e2e = {
+    nome: "a pré-visualização passa pelo axe (RF45, RNF43)",
+    origem: "e2e",
+  };
+  const leitor = {
+    nome: "com o VoiceOver, a pessoa ouve a declaração (RF45, RNF43)",
+    origem: "leitor-de-tela",
+  };
+  const linha = (testes) => ({ rnf: "RNF43", testes, registros: [] });
+
+  // O e2e do CI chega antes do VoiceOver e não basta sozinho.
+  assert.equal(R.todosVerificados([linha([e2e])]), false);
+  assert.equal(R.todosVerificados([linha([leitor])]), false);
+  assert.equal(R.todosVerificados([linha([e2e, leitor])]), true);
+  assert.match(
+    R.comentarioRnfs([linha([e2e])], "https://x/runs/1"),
+    /\| RNF43 \| ⏳ falta: teste de leitor-de-tela \|/,
+  );
+});
+
 test("RNF41 exige o e2e das interações e o registro do teste com pessoas", () => {
   const e2e = {
     nome: "o paciente emite a declaração em até 3 interações (RF45, RNF41)",
