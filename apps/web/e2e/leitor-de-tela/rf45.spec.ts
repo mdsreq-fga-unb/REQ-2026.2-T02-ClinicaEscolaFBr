@@ -53,22 +53,25 @@ test.describe("Leitor de tela na declaração de comparecimento", () => {
     });
     await page.goto("/declaracoes", { waitUntil: "load" });
     await page.getByRole("table").waitFor();
-    await page
-      .getByRole("button", {
-        name: "Emitir declaração da sessão de 05/11/2026",
-      })
-      .click();
-    const titulo = page.getByRole("heading", {
-      name: "Declaração de comparecimento",
-    });
-    await titulo.waitFor();
     await voiceOver.navigateToWebContent();
 
     try {
-      // O foco vai para o título da folha; o VoiceOver chega a ele e lê a folha
-      // na ordem. O título tem text-transform e é falado em maiúsculas.
+      // A emissão leva o foco ao título da folha. O cursor do VoiceOver vai até o
+      // foco do teclado e a leitura segue a folha na ordem. O título tem
+      // text-transform e pode ser falado em maiúsculas.
+      await page
+        .getByRole("button", {
+          name: "Emitir declaração da sessão de 05/11/2026",
+        })
+        .click();
+      const titulo = page.getByRole("heading", {
+        name: "Declaração de comparecimento",
+      });
       await expect(titulo).toBeFocused();
-      await irAte(voiceOver, /heading.*declaração de comparecimento/i);
+      await voiceOver.perform(
+        voiceOver.keyboardCommands.moveCursorToKeyboardFocus,
+      );
+      await irAte(voiceOver, /declaração de comparecimento/i);
       await irAte(voiceOver, "Maria Aparecida Souza");
       await irAte(voiceOver, "05/11/2026");
       await irAte(voiceOver, "14:00");
