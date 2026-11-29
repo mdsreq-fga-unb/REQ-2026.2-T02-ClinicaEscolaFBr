@@ -263,7 +263,7 @@ describe('Relatório final: elaboração, envio e decisão (RF33)', () => {
       ]);
     });
 
-    it('o rascunho aceita seção em branco, fica cifrado e só o estagiário o lê', async () => {
+    it('o rascunho aceita seção em branco, fica cifrado e só o estagiário o lê (RNF51)', async () => {
       await criarCiclo(9);
       await salvar({ ...secoes, analise: '', conclusao: '  ' }).expect(200);
       await salvar({ ...secoes, analise: 'Segunda redação.' }).expect(200);
