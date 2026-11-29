@@ -267,7 +267,7 @@ describe("Registro de acessos (RF56)", () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        /Tentativas sem paciente identificado aparecem somente quando o filtro de paciente está vazio/,
+        /Tentativas sem paciente identificado aparecem somente quando o filtro de paciente está vazio, assim como as exportações do relatório institucional/,
       ),
     ).toBeTruthy();
   });

@@ -193,7 +193,8 @@ export default function AcessosProntuarioPage() {
         Brasília. As operações de criação e alteração indicam tentativas
         autorizadas; o resultado da operação fica na auditoria geral. Tentativas
         sem paciente identificado aparecem somente quando o filtro de paciente
-        está vazio.
+        está vazio, assim como as exportações do relatório institucional, que
+        mostram o período exportado.
       </p>
       <p role="status" ref={resultado} tabIndex={-1} className="ui-meta">
         {mensagem}
