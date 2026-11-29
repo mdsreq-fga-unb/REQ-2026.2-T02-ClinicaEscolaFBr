@@ -9,6 +9,24 @@ hide:
 
 Documentação do projeto · versão {{ versao_atual }}
 
+## Acesso ao sistema { #acesso-ao-sistema }
+
+| Ambiente | Endereço | Para quê |
+| --- | --- | --- |
+| Validação | [validacao.clinica.fbr.edu.br](https://validacao.clinica.fbr.edu.br) | Avaliação e demonstração, com dados fictícios |
+| Produção | [clinica.fbr.edu.br](https://clinica.fbr.edu.br) | O sistema em uso pela Clínica Escola, com os dados reais; sem contas públicas |
+
+Contas de demonstração da validação, uma por perfil. A inscrição, a consulta da situação e a declaração de comparecimento são públicas e não pedem conta.
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| Coordenação | `gabriel.barbaceli@gmail.com` | `cobdiw-5Jubhu-kukdyj` |
+| Secretaria | `gabriel.barbaceli+secretaria2@gmail.com` | `byhdi0-vynvid-guNsys` |
+| Supervisor | `gabriel.barbaceli+supervisor@gmail.com` | `qupvyr-qokhyk-6mAmbe` |
+| Estagiário | `gabriel.barbaceli+estagiario@gmail.com` | `fynvad-3Jetko-tabhop` |
+
+A página [O MVP no sistema](construcao/mvp-no-sistema.md) mostra onde cada feature aparece no sistema, ligada ao seu requisito e à issue com as evidências.
+
 <details class="revision-history" id="historico-de-revisao" markdown>
 <summary>Histórico de revisão</summary>
 
