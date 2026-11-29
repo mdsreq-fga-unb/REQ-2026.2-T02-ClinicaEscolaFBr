@@ -89,7 +89,7 @@ const emitirDaSessao = async (data = "05/11/2026") => {
 };
 
 describe("RF45: emissão pelo paciente ou responsável", () => {
-  it("emite pela rota do paciente verificado e mostra a pré-visualização com o texto da prancha 8-3", async () => {
+  it("emite pela rota do paciente verificado e mostra a pré-visualização com o texto da prancha 8-3 (RNF37)", async () => {
     simular(async () => DECLARACAO);
     abrir(<MinhasSessoes verificacao={verificacao()} />);
     await emitirDaSessao();
