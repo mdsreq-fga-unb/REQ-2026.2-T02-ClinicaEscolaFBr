@@ -76,9 +76,9 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 | RF40, RF63, RF64 | #276, #277, #278 | ☑ | RNF35 L | — |
 | RF41 | #43 | ☑ | RNF36 L | — |
 | RF44 | #226 | ☑ | RNF38, RNF43, RNF56, RNF57, RNF58 L; RNF41 H (com a ressalva acima) | — |
-| RF45 | #280 | ☐ | RNF38, RNF39 L; RNF41 H (com a ressalva acima); **RNF40 P** | — |
+| RF45 | #280 | ☐ | RNF38, RNF39 L; RNF41 H (com a ressalva acima); **RNF40 P** | A emissão entrou no cenário de referência em 29/11; falta rodar na homologação |
 | RF48 | [#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22) | ☐ | RNF46 L; **RNF47 na validação** (ver [desempenho](#desempenho-na-homologacao)) | — |
-| RF49 | #23 | ☐ | **RNF47 (exportação), RNF48 P** | A exportação em PDF ainda não está na carga |
+| RF49 | #23 | ☐ | **RNF47 (exportação), RNF48 P** | A exportação em PDF entrou na carga do RNF47 em 29/11; falta rodar na homologação |
 | RF50, RF51, RF53, RF54 | #45, #46, #48, #49 | ☑ | RNF53 H; RNF38, RNF49, RNF50 L | — |
 | RF52 | #47 | ☑ | RNF6, RNF38, RNF56, RNF57, RNF58 L | — |
 | RF55, RF56 | #50, #51 | ☑ | RNF51 H, RNF52 H, RNF53 H (RF55); RNF25 por inspeção local | — |
