@@ -152,6 +152,10 @@ export class RelatoriosFinaisService {
     const visiveis = secretaria
       ? linhas.filter((v) => v.estado === 'aprovado')
       : linhas;
+    // Sem versão aprovada, a secretaria recebe a mesma resposta do ciclo sem
+    // relatório: o rascunho, a versão em revisão e a devolvida não aparecem nem
+    // pela existência (RNF25).
+    if (visiveis.length === 0) return null;
     const versoes: VersaoDoRelatorio[] = visiveis.map((v) => ({
       versao: v.versao,
       estado: v.estado,
