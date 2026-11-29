@@ -93,6 +93,8 @@ O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quand
 | RF31 e RF45 | Em design | O registro da inspeção de design (D1.8); no RF45, também o dos RNFs (D4.5) |
 | RF33 e RF49 | Em design | Os registros das inspeções de design e de código (D1.8 e D3.2 a D3.7) e dos RNFs (D4.5) |
 
+Se o Jurídico mudar o texto do termo, a mudança entra numa PR própria, como correção pedida pela FBr (D6.2), e o RF57 e o RF65 recebem um novo `/aceite` na issue.
+
 ### Regras ainda propostas pela equipe { #regras-propostas-pela-equipe }
 
 Uma regra que a FBr ainda não decidiu fica nas [pendências de validação](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr) com o **padrão adotado até a resposta**, que é o resultado provisório da verificação interna. No requisito, ela aparece como "proposta da equipe", e não ganha uma DF. Quando a FBr responde, a regra vira uma DF, sai das pendências e o requisito passa a citar a decisão. Se a resposta muda o padrão adotado, a correção entra numa PR própria, como as do RF56, do RF1 e do RF2 depois da validação final.
