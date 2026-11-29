@@ -53,7 +53,10 @@ test.describe("Leitor de tela no termo de consentimento (RF57)", () => {
         voiceOver,
         /heading.*Termo de consentimento para tratamento de dados/i,
       );
-      await irAte(voiceOver, "Versão 0.1 (provisória)");
+      // O selo da versão é lido em três falas: "Versão", "0.1" e "(provisória)".
+      await irAte(voiceOver, "Versão");
+      await irAte(voiceOver, "0.1");
+      await irAte(voiceOver, "(provisória)");
       await irAte(voiceOver, "Texto fictício do termo, só para o teste.");
       // Cada tópico é um botão que abre o texto do termo.
       await irAte(voiceOver, "1. O que coletamos");
