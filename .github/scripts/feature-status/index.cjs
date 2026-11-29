@@ -238,9 +238,9 @@ module.exports = async ({ github, api = github, context, core }) => {
   const featuresDaPr = async (pr) =>
     comDoRAprovado(await featuresCitadas(pr), pr);
 
-  // PR com o código da feature aberta pelo Líder: ele entendeu e estimou a feature
-  // (R8.1) e identificou as integrações e a massa de teste (R8.3). Sem isso, a
-  // issue de uma feature já construída ficava presa no DoR só por esses dois itens.
+  // PR com o código da feature aberta pelo Líder: ele identificou as integrações e
+  // a massa de teste (R8.3). O R8.1 não é marcado aqui: ele é [B] e vem antes do
+  // código, e a verificação "DoR aprovado antes do código" o exige na abertura.
   const marcarDoLider = async (issue, pr) => {
     if (issue.state !== "open" || !L.ehLider(issue, pr.user?.login))
       return issue;
