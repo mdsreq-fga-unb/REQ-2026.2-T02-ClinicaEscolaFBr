@@ -73,6 +73,8 @@ rfs:
   ordem: 1
   lider: Jônatas
   depende: [RF57]
+  depende_depois:
+    RF57: O RF1 foi construído no Ciclo 3, antes do termo de consentimento; o RF57 entrou no Ciclo 4, e até lá a inscrição pública ficou fechada na produção.
   issue: 88
   estado: Aceita
   origem: [DF02, DF07, DF24, DF35, DF43, DF47, DF48, DF51, DF56, DF60, DF64, DF75]
@@ -1993,7 +1995,7 @@ sistema:
   RF32: {perfil: "Estagiário, supervisor e coordenação", onde: "Prontuário → Histórico de evoluções"}
   RF33: {perfil: "Estagiário, supervisor e secretaria", onde: "Prontuário → Relatório final"}
   RF34: {perfil: "Estagiário e secretaria", onde: "Agenda, ficha ou prontuário → Registrar falta do paciente", links: {"Agenda": /agenda}}
-  RF35: {perfil: "Secretaria e coordenação", onde: "Pacientes → ficha → faltas no ciclo", links: {"Pacientes": /pacientes}}
+  RF35: {perfil: "Secretaria, coordenação, estagiário e supervisor", onde: "Pacientes → ficha → faltas no ciclo (secretaria e coordenação); Meus pacientes (estagiário) ou Meus casos (supervisor) → ficha → faltas no ciclo", links: {"Pacientes": /pacientes, "Meus pacientes": /meus-pacientes, "Meus casos": /meus-casos}}
   RF36: {perfil: "Secretaria, estagiário e coordenação", onde: "Alerta no topo das telas e na ficha do paciente"}
   RF37: {perfil: "Secretaria e coordenação", onde: "Alerta de faltas → Avaliar desligamento"}
   RF38: {perfil: "Coordenação", onde: "Pacientes → ficha → Reverter desligamento", rota: /pacientes}
