@@ -214,12 +214,17 @@ Das 20 features do ciclo, 17 foram integradas à `development` entre 07 e 11/11,
 
 **Lição do ciclo.** As inspeções de design ficaram para 06 a 08/11, uma semana depois da data-limite (31/10), porque o projeto das features e os protótipos só ficaram prontos em 03 e 06/11. Com isso, a construção ficou espremida nos últimos quatro dias, e duas PRs (RF22 e RF25) chegaram à revisão sem atender ao projeto. No Ciclo 5, o projeto de cada feature sai junto com o protótipo, e a PR é aberta em rascunho no primeiro commit, para a revisão acompanhar a construção.
 
-**Situação em 29/11/2026.** A tabela acima é a do fechamento, com os acréscimos de 14/11. O aceite das features demonstradas em 10/11 é a resposta da FBr de 11/11 ("Esta tudo certo"), registrada nas issues em 12/11. Depois do fechamento:
+**Situação em 26/11/2026.** A tabela acima é a do fechamento, com os acréscimos de 14/11. O aceite das features demonstradas em 10/11 é a resposta da FBr de 11/11 ("Esta tudo certo"), registrada nas issues em 12/11. Depois do fechamento:
 
 - o RF8 foi demonstrado e aceito na [validação de 16/11](../historico/unidade-3/reunioes.md#validacao-do-ciclo-5-pela-fbr);
 - os registros do DoR e do DoD que faltavam (RF7, RF11, RF16, RF22, RF23, RF25, RF28 e RF69) foram completados.
 
-Hoje, as features do ciclo estão "Aceita" na issue, com uma exceção: o **RF57** ([#52](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/52)) está em "Planejada", porque o termo de consentimento ainda não foi aprovado pelo Jurídico da FBr (R4.4). O RF27 ([#148](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/148)), que esperava a alta e o relatório final do Ciclo 6 para o critério 1, chegou a "Aceita" em 27/11.
+Hoje, as features do ciclo estão "Aceita" na issue e no catálogo, com duas exceções:
+
+- o **RF27** ([#148](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/148)) está em "Design inspecionado", porque o critério 1 depende da alta e do relatório final, do Ciclo 6. A alta no prontuário está na [#348](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/348);
+- o **RF57** ([#52](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/52)) está em "Planejada", porque o termo de consentimento ainda não foi aprovado pela FBr (R4.4).
+
+**Atualização em 29/11/2026.** O RF27 chegou a "Aceita" na issue em 27/11, depois da alta (RF68) e do relatório final (RF33), integrados em 26/11. Continua fora de "Aceita" só o RF57, à espera da aprovação do termo pelo Jurídico da FBr (R4.4).
 
 ### Ciclo 5 (fechado em 17/11/2026)
 
@@ -239,15 +244,17 @@ As sete features do ciclo foram integradas à `development`: o RF48 em 14/11 e o
 
 **Lição do ciclo.** Num ciclo de uma semana, seis features entraram no último dia, horas depois da validação da FBr, e duas ficaram esperando a revisão do mesmo integrante. No Ciclo 6, a demonstração à FBr é pedida só depois do merge da última feature prevista para ela, e as revisões das PRs são distribuídas entre os integrantes, para nenhuma fila depender de uma pessoa só.
 
-**Resultado na entrega de 17/11 e depois.** Na entrega de 17/11, as sete features estavam integradas à `development`, mas só o RF48 tinha sido demonstrado e aceito pela FBr, em 16/11. As outras seis foram demonstradas e aceitas na [validação de 24/11](../historico/unidade-4/reunioes.md#validacao-das-funcionalidades-do-ciclo-5-pela-fbr). Em 29/11:
+**Resultado na entrega de 17/11 e depois.** Na entrega de 17/11, as sete features estavam integradas à `development`, mas só o RF48 tinha sido demonstrado e aceito pela FBr, em 16/11. As outras seis foram demonstradas e aceitas na [validação de 24/11](../historico/unidade-4/reunioes.md#validacao-das-funcionalidades-do-ciclo-5-pela-fbr). Em 26/11:
 
 | Situação | Features |
 | --- | --- |
 | Integradas até 17/11 | as sete |
 | Aceitas pela FBr até 17/11 | RF48 |
 | Aceitas pela FBr em 24/11 | RF41, RF29, RF39, RF56, RF17 e RF44 |
-| "Aceita" na issue | RF41, RF29, RF39, RF56, RF17 e RF44 (o RF44 em 28/11) |
-| Aceita pela FBr, mas em "Código inspecionado" na issue | RF48 ([#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22)), porque falta a verificação do RNF47 (D4.5), o tempo dos indicadores, na carga completa da validação |
+| "Aceita" na issue e no catálogo | RF41, RF29, RF39, RF56 e RF17 |
+| Aceitas, mas em "Código inspecionado" na issue | RF48 ([#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22)) e RF44 ([#226](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/226)), porque falta a verificação de um RNF (D4.5): o RNF47, do tempo do relatório, depende do teste de carga na validação, com o Joaquim |
+
+**Atualização em 29/11/2026.** O RF44 chegou a "Aceita" na issue em 28/11, com os RNFs verificados. O RF48 continua em "Código inspecionado", à espera do RNF47 na carga completa da validação ([#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22)).
 
 ### Ciclo 6 (fechado em 01/12/2026) { #ciclo-6-fechado-em-01122026 }
 
