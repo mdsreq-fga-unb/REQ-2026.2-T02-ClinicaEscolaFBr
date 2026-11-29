@@ -79,7 +79,7 @@ describe("Registro de acessos (RF56)", () => {
       ]);
       abrir();
       const tabela = await screen.findByRole("table", {
-        name: "Registro de acessos ao prontuário",
+        name: "Registro de acessos",
       });
       expect(within(tabela).getByText(rotulo)).toBeTruthy();
       expect(within(tabela).getByText("14/11/2026, 10:42")).toBeTruthy();
