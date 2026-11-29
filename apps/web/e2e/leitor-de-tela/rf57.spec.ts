@@ -43,6 +43,12 @@ test.describe("Leitor de tela no termo de consentimento (RF57)", () => {
     await voiceOver.navigateToWebContent();
 
     try {
+      // A revisão lista todos os dados antes do termo; o cursor do VoiceOver
+      // começa na confirmação dos dados, logo antes do termo.
+      await page.locator("#confirmado").focus();
+      await voiceOver.perform(
+        voiceOver.keyboardCommands.moveCursorToKeyboardFocus,
+      );
       await irAte(
         voiceOver,
         /heading.*Termo de consentimento para tratamento de dados/i,
