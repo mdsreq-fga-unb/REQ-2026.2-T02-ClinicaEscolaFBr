@@ -326,16 +326,26 @@ const semItensDoLider = (corpo) =>
     .replace("- [x] R8.1 ", "- [ ] R8.1 ")
     .replace("- [x] R8.3 ", "- [ ] R8.3 ");
 
-test("PR de código aberta pelo Líder marca o R8.1 e o R8.3, e a feature segue para a construção", async () => {
+test("PR de código aberta pelo Líder marca o R8.3, e a feature segue para a construção", async () => {
+  issue.body = issue.body.replace("- [x] R8.3 ", "- [ ] R8.3 ");
+  issue.assignees = [{ login: "jonatas" }];
+  item = { Status: "Planejado" };
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[x\] R8\.3 /);
+  assert.match(comentarios[0].body, /R8\.3 marcado: a PR #140/);
+  assert.match(comentarios[0].body, /@jonatas/);
+  assert.equal(item.Status, "Em Construção");
+});
+
+test("PR de código aberta pelo Líder não marca o R8.1, que vem antes do código", async () => {
   issue.body = semItensDoLider(issue.body);
   issue.assignees = [{ login: "jonatas" }];
   item = { Status: "Planejado" };
   await rodar("pull_request", { action: "opened", pull_request: pr() });
-  assert.match(issue.body, /- \[x\] R8\.1 /);
+  assert.match(issue.body, /- \[ \] R8\.1 /);
   assert.match(issue.body, /- \[x\] R8\.3 /);
-  assert.match(comentarios[0].body, /R8\.1 e R8\.3 marcados: a PR #140/);
-  assert.match(comentarios[0].body, /@jonatas/);
-  assert.equal(item.Status, "Em Construção");
+  assert.doesNotMatch(comentarios[0].body, /R8\.1/);
+  assert.equal(item.Status, "Planejado");
 });
 
 test("só o item do Líder que falta é marcado", async () => {
