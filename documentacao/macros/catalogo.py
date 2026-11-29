@@ -292,9 +292,16 @@ class Catalogo:
         texto = f"Ciclo {r['ciclo']} · {r['estado']}"
         if r.get("issue"):
             texto += f" ({self.issue(r)})"
+        texto += f", {self.fonte_do_estado(r)}"
         if r.get("entrega"):
             texto += f". Entrega {r['entrega']}"
         return texto
+
+    def fonte_do_estado(self, r):
+        """De onde veio o estado exibido e de quando é (issue #340)."""
+        if r.get("estado_fonte") == "issue":
+            return f"estado lido da issue em {self.dados['estado_lido_em']}"
+        return f"estado do catálogo de {self.dados['atualizado_em']}"
 
     def registro(self, codigo):
         r = self.por_codigo[codigo]
@@ -395,10 +402,12 @@ class Catalogo:
             (r for r in self.rfs if r.get("mvp") and r.get("ciclo") in numeros),
             key=lambda r: (r["ciclo"], r["ordem"]),
         )
-        linhas = ["| Ciclo | Feature (RF) | Líder de Feature | Estado da feature | Issue |", "| --- | --- | --- | --- | --- |"]
+        linhas = ["| Ciclo | Feature (RF) | Líder de Feature | Estado da feature | Fonte do estado | Issue |",
+                  "| --- | --- | --- | --- | --- | --- |"]
         for r in itens:
+            fonte = self.fonte_do_estado(r).replace("estado lido da ", "").replace("estado do ", "")
             linhas.append(
-                f"| {r['ciclo']} | {self.link(r['id'])} — {r['nome']} | {r['lider']} | {r.get('estado', 'Planejada')} | {self.issue(r)} |"
+                f"| {r['ciclo']} | {self.link(r['id'])} — {r['nome']} | {r['lider']} | {r.get('estado', 'Planejada')} | {fonte} | {self.issue(r)} |"
             )
         contagem = {}
         for r in itens:
@@ -463,18 +472,12 @@ class Catalogo:
         sem_acento = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
         return re.sub(r"[^a-z0-9]+", "-", sem_acento.lower()).strip("-")
 
-    @staticmethod
-    def _estado_da_issue(r):
-        """Estado lido da issue na publicação; sem a leitura (build local e
-        docs-check), o do catálogo."""
-        return r.get("estado_issue") or r["estado"]
-
     def mvp_no_sistema(self):
         """As features do MVP como cartões, na ordem da jornada: área e conjunto de
         features do FDD, e em cada cartão o RF, o estado, quem usa, o caminho na
         tela e a issue. O estado é o da issue, como nas outras visões."""
         mvp = [r for r in self.rfs if r.get("mvp") and not r.get("removido")]
-        aceitas = sum(1 for r in mvp if self._estado_da_issue(r) == "Aceita")
+        aceitas = sum(1 for r in mvp if r["estado"] == "Aceita")
         saida = [f"Das {len(mvp)} features do MVP, {aceitas} estão aceitas pela FBr. "
                  "O estado de cada cartão é o da issue da feature, lido na publicação do site."]
         ordem = {a: n for n, a in enumerate(self.JORNADA)}
@@ -491,7 +494,7 @@ class Catalogo:
             cartoes = ['<div class="sistema-cards" markdown>', ""]
             for r in membros:
                 s = self.sistema[r["id"]]
-                estado = self._estado_da_issue(r)
+                estado = r["estado"]
                 classe = "ok" if estado == "Aceita" else "andamento"
                 cartoes.append(
                     f'- <span class="sc-topo">[{r["id"]}]({self.href(PAGINA_RF + "#" + r["id"].lower())})'
@@ -598,15 +601,15 @@ def aplicar_github(dados, issues, milestones):
             continue
         estado = estado_da_issue(corpos[int(r["issue"])])
         atual = r.get("estado", "Planejada")
-        # A página "O MVP no sistema" mostra o estado da issue como está, mesmo
-        # atrás do catálogo; as outras visões seguem a regra abaixo.
+        # O estado efetivo é o da issue, onde o checklist do DoD guarda as evidências:
+        # o marco só conta quando a evidência foi registrada, mesmo que o código já
+        # tenha entrado e o catálogo esteja adiantado (issues #337 e #340). Sem um
+        # estado válido na issue, vale o catálogo.
         if estado:
-            r["estado_issue"] = estado
-        # O yml é atualizado na PR que conclui o código, antes de o checklist da issue
-        # chegar lá; por isso vale o marco mais adiantado dos dois.
-        if estado and ORDEM_ESTADOS.index(estado) > ORDEM_ESTADOS.index(atual):
-            mudancas.append(f"{r['id']}: {atual} -> {estado}")
-            r["estado"] = estado
+            r["estado_fonte"] = "issue"
+            if estado != atual:
+                mudancas.append(f"{r['id']}: {atual} -> {estado}")
+                r["estado"] = estado
     situacoes = situacao_dos_ciclos(milestones)
     for c in dados["ciclos"]:
         status = situacoes.get(c["numero"])
@@ -630,6 +633,7 @@ def sincronizar_com_github(dados):
         return False
     for mudanca in aplicar_github(dados, issues, milestones):
         print(f"catalogo: {mudanca}")
+    dados["estado_lido_em"] = datetime.datetime.now(BRASILIA).strftime("%d/%m/%Y")
     return True
 
 
