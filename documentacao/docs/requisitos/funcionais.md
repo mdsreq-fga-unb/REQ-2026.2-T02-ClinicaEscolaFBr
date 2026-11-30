@@ -779,7 +779,7 @@ _Rastreabilidade:_ Feature "Registrar evolução da sessão realizada" → CP7 �
 
 **RF29 — Corrigir evolução registrada**{ #rf29 }
 
-O sistema deve permitir que o estagiário responsável, ou o supervisor do caso, corrija um registro de evolução já salvo, preservando o conteúdo original para fins de auditoria — não deve haver sobrescrita silenciosa. Toda correção deve exigir e registrar autor, data/hora e motivo da alteração. Conforme confirmado pela Clínica Escola, a correção é permitida até as datas das provas do semestre letivo vigente. Como a gestão acadêmica está fora do escopo, essa data é o parâmetro "data-limite para correção de evoluções", que a coordenação registra no início de cada semestre a partir do calendário acadêmico da FBr; a alteração guarda o valor anterior, o novo, o autor e a data/hora. O mesmo prazo vale para o estagiário e para o supervisor do caso, como a FBr confirmou em 25/11/2026 ([DF66](decisoes-fbr.md#df66)). Enquanto a data do semestre não for registrada, a correção continua permitida e o sistema avisa a coordenação de que o parâmetro está pendente.
+O sistema deve permitir que o estagiário que registrou a evolução, enquanto for o responsável pelo caso, ou o supervisor do caso corrija um registro de evolução já salvo, preservando o conteúdo original para fins de auditoria — não deve haver sobrescrita silenciosa. Toda correção deve exigir e registrar autor, data/hora e motivo da alteração. Conforme confirmado pela Clínica Escola, a correção é permitida até as datas das provas do semestre letivo vigente. Como a gestão acadêmica está fora do escopo, essa data é o parâmetro "data-limite para correção de evoluções", que a coordenação registra no início de cada semestre a partir do calendário acadêmico da FBr; a alteração guarda o valor anterior, o novo, o autor e a data/hora. O mesmo prazo vale para o estagiário e para o supervisor do caso, como a FBr confirmou em 25/11/2026 ([DF66](decisoes-fbr.md#df66)). Enquanto a data do semestre não for registrada, a correção continua permitida e o sistema avisa a coordenação de que o parâmetro está pendente. Depois de uma transferência do caso (RF25), o estagiário anterior perde o acesso ao prontuário e não corrige mais as evoluções que registrou; o novo estagiário não corrige as evoluções do anterior e acrescenta o que for preciso por complemento (RF30). O supervisor do caso corrige qualquer evolução do caso, enquanto for o supervisor responsável.
 
 _Critérios de aceitação:_
 
@@ -788,7 +788,8 @@ _Critérios de aceitação:_
 - Depois da data-limite registrada para o semestre, nem o estagiário nem o supervisor conseguem corrigir a evolução.
 - A coordenação registra a data-limite de correção do semestre, e a alteração guarda o valor anterior, o novo, o autor e a data/hora.
 - Sem data-limite registrada para o semestre, a correção é permitida e a coordenação é avisada de que o parâmetro está pendente.
-- Só o autor e o supervisor do caso conseguem corrigir uma evolução; o supervisor pode corrigir diretamente o registro do estagiário, como confirmado pela Clínica Escola (para cobrir fiscalização e férias do estagiário).
+- Só o estagiário que registrou a evolução, enquanto mantiver o vínculo vigente com o caso, e o supervisor responsável pelo caso conseguem corrigi-la; o supervisor pode corrigir diretamente o registro do estagiário, como confirmado pela Clínica Escola (para cobrir fiscalização e férias do estagiário).
+- Depois da transferência do estagiário A para o estagiário C (RF25), A não corrige mais as evoluções que registrou, C não corrige as de A, e o supervisor do caso corrige as dos dois.
 
 _Rastreabilidade:_ Feature "Corrigir evolução registrada" → CP7 — Registro de evolução por sessão → OE5. Dependência: RF28.{{ origem("RF29") }}
 
@@ -798,13 +799,14 @@ _Rastreabilidade:_ Feature "Corrigir evolução registrada" → CP7 — Registro
 
 **RF30 — Registrar complemento de evolução da sessão**{ #rf30 }
 
-O sistema deve permitir que o estagiário responsável e o supervisor do caso adicionem um complemento a um registro de evolução já salvo de uma sessão, sem alterar ou substituir o conteúdo já registrado. Diferente da correção (RF29), que revisa um conteúdo considerado incorreto, o complemento é uma informação adicional (por exemplo, uma observação posterior do estagiário ou uma orientação do supervisor) que se soma ao registro original, preservando a ordem cronológica dos complementos. Cada complemento deve identificar o autor e o momento do registro, de forma equivalente ao registro original. O complemento é um texto livre, com o mesmo limite de caracteres dos campos da evolução (RF28). O estagiário responsável registra o complemento enquanto o caso estiver em atendimento: depois do encerramento por alta (RF68) ou do desligamento (RF37), ele não registra novo complemento. O supervisor do caso registra o complemento a qualquer momento, sem prazo e em qualquer situação do caso, enquanto for o supervisor responsável.
+O sistema deve permitir que o estagiário responsável pelo caso, com o vínculo vigente, e o supervisor do caso, com a atribuição vigente, adicionem um complemento a um registro de evolução já salvo de uma sessão, sem alterar ou substituir o conteúdo já registrado. Diferente da correção (RF29), que revisa um conteúdo considerado incorreto, o complemento é uma informação adicional (por exemplo, uma observação posterior do estagiário ou uma orientação do supervisor) que se soma ao registro original, preservando a ordem cronológica dos complementos. Cada complemento deve identificar o autor e o momento do registro, de forma equivalente ao registro original. O complemento é um texto livre, com o mesmo limite de caracteres dos campos da evolução (RF28). O estagiário responsável registra o complemento enquanto o caso estiver em atendimento: depois do encerramento por alta (RF68) ou do desligamento (RF37), ele não registra novo complemento. O supervisor do caso registra o complemento a qualquer momento, sem prazo e em qualquer situação do caso, enquanto for o supervisor responsável ([DF68](decisoes-fbr.md#df68), adotada até a confirmação da FBr). O complemento vale para qualquer evolução do caso, inclusive as registradas por um responsável anterior: depois de uma transferência (RF25), quem passa a ser o responsável complementa, e a autoria de cada registro anterior é mantida. Na troca só de estagiário, o supervisor do caso continua complementando, e o estagiário anterior perde o acesso; na troca de supervisor, o novo supervisor complementa, e o anterior perde o acesso.
 
 _Critérios de aceitação:_
 
 - O complemento adicionado pelo estagiário responsável ou pelo supervisor do caso fica associado à evolução original, sem alterar o conteúdo já salvo, com autor e data/hora próprios.
 - A consulta da evolução (RF31/RF32) mostra o registro original e todos os complementos em ordem cronológica, distinguindo-os das correções (RF29).
-- Usuário sem vínculo clínico vigente com o caso não consegue adicionar complemento.
+- Só o estagiário com o vínculo vigente e o supervisor com a atribuição vigente adicionam complemento; a coordenação, a secretaria e quem deixou de ser responsável pelo caso não adicionam.
+- Depois da transferência do caso (RF25), o novo estagiário complementa também as evoluções registradas pelo anterior, e a autoria de cada registro é mantida.
 - Complemento vazio ou acima do limite de caracteres é recusado, com o campo indicado.
 - Caso encerrado por alta (RF68) ou desligado (RF37) não aceita novo complemento do estagiário.
 - O supervisor do caso adiciona complemento sem prazo, também com o caso desligado ou encerrado, enquanto for o supervisor responsável.
@@ -867,7 +869,7 @@ _Critérios de aceitação:_
 - A consulta da evolução de uma sessão pelo estagiário responsável, pelo supervisor ou pela coordenação mostra o original, as correções e os complementos, com autor e data/hora de cada item, distinguindo revisão de conteúdo de informação adicional.
 - A consulta mostra se a evolução está validada pelo supervisor ou pendente de validação (RF67).
 - Sessão sem evolução registrada mostra o aviso de que ainda não há registro.
-- A coordenação consulta, mas não altera nem complementa a evolução; usuário sem vínculo clínico vigente com o caso e que não seja da coordenação não acessa a evolução da sessão.
+- A coordenação consulta, mas não altera nem complementa a evolução; usuário sem vínculo clínico vigente com o caso e que não seja da coordenação não acessa a evolução da sessão. Depois de uma transferência (RF25), o estagiário anterior deixa de acessar, e o supervisor do caso continua acessando; na troca de supervisor, o supervisor anterior deixa de acessar e o novo passa a acessar.
 
 _Rastreabilidade:_ Feature "Consultar evolução de uma sessão específica" → CP7 — Registro de evolução por sessão → OE5. Dependência: RF28, RF29 e RF30; integração: RF67; restrição transversal: CP12.{{ origem("RF31") }}
 
@@ -883,7 +885,7 @@ _Critérios de aceitação:_
 
 - O histórico do ciclo mostra, por sessão e em ordem cronológica, os registros originais, as correções e os complementos, identificando o tipo, o autor e a data/hora de cada um.
 - Ciclo sem evoluções exibe o aviso de que não há registros, sem mostrar dados de outro ciclo.
-- Depois de uma transferência de responsável (RF25), o histórico continua mostrando os registros feitos pelos responsáveis anteriores.
+- Depois de uma transferência de responsável (RF25), o histórico continua mostrando os registros feitos pelos responsáveis anteriores, com a autoria de cada um. Na troca só de estagiário, o estagiário anterior deixa de consultá-lo, e o supervisor do caso continua consultando; na troca de supervisor, o supervisor anterior deixa de consultá-lo.
 - O histórico indica, em cada evolução, se ela está validada pelo supervisor ou pendente de validação (RF67).
 - Usuário sem acesso ao prontuário não consulta o histórico de evolução.
 
@@ -1466,7 +1468,7 @@ _Critérios de aceitação:_
 - A coordenação vê o conteúdo clínico de qualquer prontuário, sem vínculo com o caso, e não consegue registrar nem alterar nada nele; cada consulta fica no registro de acessos.
 - Secretaria e coordenação veem os dados cadastrais e administrativos do paciente; a secretaria não vê os registros de evolução nem as versões do relatório final em elaboração ou devolvidas.
 - Da versão aprovada do relatório final, a secretaria só abre o documento para imprimir e registrar a entrega (RF33), e o acesso fica no registro de acessos.
-- Concluída a transferência do estagiário A para o estagiário C, C passa a acessar o prontuário e A perde o acesso.
+- Concluída a transferência do estagiário A para o estagiário C, C passa a acessar o prontuário e A perde o acesso; na troca de supervisor, o novo passa a acessar e o anterior perde o acesso. Quem corrige e quem complementa as evoluções depois da transferência segue o RF29 e o RF30.
 
 _Rastreabilidade:_ Feature "Restringir acesso ao prontuário do paciente" → CP12 — Segurança, sigilo e controle de acesso → OE7/OE5. Dependência: RF21 (CP5, vínculo entre paciente, estagiário e supervisor) e RF66 (CP6, prontuário). Integração: RF28 a RF32 (CP7, evolução), protegidos pela mesma regra quando forem construídos, e RF33 (CP8, relatório final).{{ origem("RF55") }}
 
