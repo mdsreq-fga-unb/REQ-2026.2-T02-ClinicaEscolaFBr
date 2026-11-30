@@ -8,6 +8,8 @@ Procedimento do teste de desempenho do [RNF12](../requisitos/nao-funcionais.md#r
 - **Massa de dados:** dois semestres de operação, com 360 inscrições, 200 pacientes em atendimento e 4.000 sessões, criados pelo `semear-carga`. Cada paciente em atendimento tem a contribuição social do ciclo paga (RF41), porque, desde o Ciclo 6, o agendamento a partir da 2ª sessão exige o pagamento registrado (RF40). Numa massa criada antes disso, rodar o `semear-carga` de novo registra só os pagamentos que faltam.
 - **Ambiente:** a homologação, com a mesma configuração do servidor de produção.
 
+Na homologação, a carga convive com os dados de demonstração: as gravações (distribuir, vincular, agendar e emitir a declaração) usam só os pacientes e as contas da massa, com "Carga" no nome, e não mexem nos casos preparados para a apresentação.
+
 Cada operação tem o seu limite: o RNF só passa se **todas** as operações dele ficarem abaixo do limite no percentil 95 e tiverem acontecido durante a carga, e se pelo menos 99% das verificações das respostas passarem. Sem essa última condição, respostas de erro rápidas puxariam o percentil 95 para baixo. As gravações seguem um ritmo calculado pela duração, para os 160 casos pendentes durarem os 10 minutos inteiros: cada pessoa da coordenação distribui no máximo um caso por intervalo, e cada supervisor vincula no mesmo ritmo.
 
 As operações medidas são as que existem hoje:
