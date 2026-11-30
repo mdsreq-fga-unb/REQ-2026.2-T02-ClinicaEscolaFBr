@@ -276,17 +276,17 @@ No fim de cada ciclo, o [Cronograma geral](cronograma.md) compara o planejado co
 
 ### Documentos analisados
 
-Os documentos da Clínica Escola chegaram no grupo de mensagens com a FBr, em 30/10 e 31/10/2026, e o modelo da declaração de comparecimento, em 25/11/2026, na pasta de documentos indicada por Robson Araújo. Cada um gerou uma decisão no [Registro de Decisões com a FBr](../requisitos/decisoes-fbr.md), e a decisão é a Origem do requisito.
+Os documentos da Clínica Escola chegaram no grupo de mensagens com a FBr, em 30/10 e 31/10/2026, e o modelo da declaração de comparecimento, em 25/11/2026, na pasta de documentos indicada por Robson Araújo. Cada um gerou uma decisão no [Registro de Decisões com a FBr](../requisitos/decisoes-fbr.md), e a decisão é a Origem do requisito. A última coluna diz o que o documento deixou em aberto, ou em divergência com uma regra anterior, e onde isso está registrado.
 
-| Documento | O que foi tirado dele | Decisão | Requisitos |
-| --- | --- | --- | --- |
-| Ficha de identificação | Os dados da ficha que a inscrição ainda não pedia (endereço, contatos, responsável legal) | [DF43](../requisitos/decisoes-fbr.md#df43) | RF1 |
-| Ficha de anamnese | As seis seções da anamnese | [DF37](../requisitos/decisoes-fbr.md#df37) | RF69 |
-| Registro de evolução | Os campos do registro de cada sessão | [DF38](../requisitos/decisoes-fbr.md#df38) | RF28 |
-| Contrato de Prestação de Serviço, com o TCLE para pesquisa | As cláusulas do contrato terapêutico e quem o assina | [DF41](../requisitos/decisoes-fbr.md#df41) | RF69 |
-| Modelo de relatório psicológico | As seções do relatório entregue ao paciente | [DF42](../requisitos/decisoes-fbr.md#df42) | RF33 |
-| Termo de consentimento para o uso dos dados | A FBr não tinha um; a equipe redigiu o modelo para a FBr revisar | [DF44](../requisitos/decisoes-fbr.md#df44) | RF57, com o [termo, versão 0.1](../construcao/termo-consentimento.md) |
-| Modelo da declaração de comparecimento | O texto da declaração e o espaço da assinatura e do carimbo do psicólogo responsável, com o CRP no carimbo | [DF70](../requisitos/decisoes-fbr.md#df70) e [DF71](../requisitos/decisoes-fbr.md#df71) | RF45 |
+| Documento | O que foi tirado dele | Decisão | Requisitos | O que ficou em aberto |
+| --- | --- | --- | --- | --- |
+| Ficha de identificação | Os dados da ficha que a inscrição ainda não pedia (endereço, contatos, responsável legal) | [DF43](../requisitos/decisoes-fbr.md#df43) | RF1 | A obrigatoriedade de cada dado, que a ficha não indica ([pendências](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr)) |
+| Ficha de anamnese | As seis seções da anamnese | [DF37](../requisitos/decisoes-fbr.md#df37) | RF69 | O limite de caracteres por seção ([propostas da equipe](../requisitos/analise-feedback.md#propostas-da-equipe-nos-requisitos-vigentes)); a obrigatoriedade foi respondida na [DF61](../requisitos/decisoes-fbr.md#df61) |
+| Registro de evolução | Os campos do registro de cada sessão | [DF38](../requisitos/decisoes-fbr.md#df38) | RF28 | A obrigatoriedade dos campos e o limite de caracteres ([propostas da equipe](../requisitos/analise-feedback.md#propostas-da-equipe-nos-requisitos-vigentes)) |
+| Contrato de Prestação de Serviço, com o TCLE para pesquisa | As cláusulas do contrato terapêutico e quem o assina | [DF41](../requisitos/decisoes-fbr.md#df41) | RF69 | Como registrar a guarda da via assinada, e as regras de desmarcação e de faltas, que divergem da [DF20](../requisitos/decisoes-fbr.md#df20) ([propostas da equipe](../requisitos/analise-feedback.md#propostas-da-equipe-nos-requisitos-vigentes)) |
+| Modelo de relatório psicológico | As seções do relatório entregue ao paciente | [DF42](../requisitos/decisoes-fbr.md#df42) | RF33 | Nada em aberto |
+| Termo de consentimento para o uso dos dados | A FBr não tinha um; a equipe redigiu o modelo para a FBr revisar | [DF44](../requisitos/decisoes-fbr.md#df44) | RF57, com o [termo, versão 0.1](../construcao/termo-consentimento.md) | O texto, em revisão pelo Jurídico da FBr ([pendências](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr)) |
+| Modelo da declaração de comparecimento | O texto da declaração e o espaço da assinatura e do carimbo do psicólogo responsável, com o CRP no carimbo | [DF70](../requisitos/decisoes-fbr.md#df70) e [DF71](../requisitos/decisoes-fbr.md#df71) | RF45 | Como a via pedida pelo próprio paciente chega à assinatura e ao carimbo ([pendências](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr)) |
 
 Os documentos não são publicados no site, porque são modelos internos da clínica; o que vale para o sistema está nas decisões e nos requisitos.
 
