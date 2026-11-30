@@ -2,7 +2,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { MessageCircle, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useDeferredValue, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useDeferredValue, useState } from "react";
 import {
   PARAMETROS_PADRAO,
   type BlocoAgenda,
@@ -15,7 +16,7 @@ import { Campo, classeEntrada } from "@/components/comum/campo";
 import { Dados } from "@/components/comum/dados";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api, ErroApi } from "@/lib/api";
-import { dataBr, dataHoraBr, horaBr } from "@/lib/formato";
+import { dataBr, dataHoraBr, hojeBr, horaBr } from "@/lib/formato";
 import { useSessao } from "@/lib/sessao";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,48 @@ const ANOTACOES = PARAMETROS_PADRAO.intervalo_anotacoes_minutos;
 
 const SEM_VINCULO =
   "Não é possível agendar sessão para ele agora. O vínculo é feito pelo supervisor do caso.";
+
+// Contribuição social do paciente escolhido (RF43, prancha 8-2): da 2ª sessão em
+// diante, o agendamento exige o pagamento registrado. A 1ª sessão nunca é
+// bloqueada. Só a secretaria registra o pagamento, na ficha do paciente.
+function AvisoContribuicao({
+  paciente,
+  podeRegistrar,
+}: {
+  paciente: PacienteAgendavel;
+  podeRegistrar: boolean;
+}) {
+  const c = paciente.contribuicao;
+  if (!c) return null;
+  const linkPagamento = podeRegistrar && (
+    <Link
+      href={`/pacientes/${paciente.casoId}#contribuicao`}
+      className="font-semibold text-primary underline underline-offset-2"
+    >
+      Registrar pagamento
+    </Link>
+  );
+  if (c.bloqueia)
+    return (
+      <Aviso tipo="erro" focar titulo="Não é possível agendar a sessão.">
+        A contribuição social de {paciente.nome} está pendente. A partir da 2ª
+        sessão, o agendamento exige o pagamento registrado. {linkPagamento}
+      </Aviso>
+    );
+  if (c.situacao === "pendente")
+    return (
+      <Aviso
+        tipo="info"
+        titulo={`Primeira sessão de ${paciente.nome}: a contribuição é cobrada nela, mas não impede o agendamento.`}
+      />
+    );
+  return c.pagoEm ? (
+    <Aviso
+      tipo="sucesso"
+      titulo={`Contribuição de ${paciente.nome} efetivada em ${dataBr(c.pagoEm)}. O agendamento está liberado.`}
+    />
+  ) : null;
+}
 
 // "15:00" + 50 → "15:50", sem passar da meia-noite.
 function somarMinutos(hora: string, minutos: number) {
@@ -65,10 +108,10 @@ function BuscaPaciente({
 
   if (selecionado) {
     return (
-      <div className="space-y-1">
-        <p className="text-sm font-semibold">Paciente</p>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2">
-          <span className="text-sm font-semibold">{selecionado.nome}</span>
+      <div className="flex flex-col gap-1.5">
+        <p className="ui-rotulo">Paciente</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-[1.5px] border-input bg-white py-1 pr-1 pl-3">
+          <span className="text-[15px] font-semibold">{selecionado.nome}</span>
           <Button
             type="button"
             variant="outline"
@@ -82,7 +125,7 @@ function BuscaPaciente({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col gap-2">
       <Campo
         rotulo="Paciente"
         dica="Digite o nome para buscar. Só é possível agendar para pacientes com estagiário vinculado."
@@ -103,24 +146,24 @@ function BuscaPaciente({
         <Aviso tipo="erro" titulo="Não foi possível buscar os pacientes." />
       )}
       {lista.data && lista.data.length === 0 && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="ui-dica">
           Nenhum paciente encontrado.
         </p>
       )}
       {lista.data && lista.data.length > 0 && (
         <ul
           aria-label="Pacientes encontrados"
-          className="max-h-60 divide-y divide-border overflow-y-auto rounded-md border border-border bg-card"
+          className="max-h-60 divide-y divide-border overflow-y-auto rounded-lg border border-[#c3cfd8] bg-white shadow-[0_8px_24px_rgba(0,42,61,0.12)]"
         >
           {lista.data.map((p) => (
             <li key={p.casoId}>
               <button
                 type="button"
                 onClick={() => aoSelecionar(p)}
-                className="w-full px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted"
+                className="min-h-11 w-full px-3.5 py-2 text-left text-[15px] hover:bg-muted focus-visible:bg-muted"
               >
                 <span className="block font-semibold">{p.nome}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-[13px] text-muted-foreground">
                   {p.estagiario
                     ? `Estagiário: ${p.estagiario.nome}`
                     : "Sem estagiário vinculado"}
@@ -155,21 +198,16 @@ function AgendaDoDia({
   const titulo = `Agenda de ${estagiario.nome} em ${dataBr(data).slice(0, 5)}`;
 
   return (
-    <aside
-      aria-label={titulo}
-      className="space-y-3 rounded-lg border border-border bg-card p-5"
-    >
-      <h2 className="text-lg font-semibold text-marca">{titulo}</h2>
+    <aside aria-label={titulo} className="ui-cartao gap-3.5">
+      <h2 className="ui-h2">{titulo}</h2>
       {agenda.isPending && <p role="status">Carregando a agenda…</p>}
       {agenda.isError && (
         <Aviso tipo="erro" titulo="Não foi possível carregar a agenda." />
       )}
       {agenda.data && (
-        <ul className="space-y-2">
+        <ul className="flex flex-col gap-2">
           {agenda.data.length === 0 && !nova && (
-            <li className="text-sm text-muted-foreground">
-              Nenhuma sessão agendada neste dia.
-            </li>
+            <li className="ui-dica">Nenhuma sessão agendada neste dia.</li>
           )}
           {agenda.data.map((b) => {
             const inicio = horaBr(new Date(b.inicio));
@@ -177,14 +215,14 @@ function AgendaDoDia({
             return (
               <li
                 key={b.inicio}
-                className="flex gap-3 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm"
+                className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm"
               >
                 <b className="min-w-24 tabular-nums">
                   {inicio}–{fim}
                 </b>
                 <span>
                   Sessão agendada
-                  <span className="block text-xs text-muted-foreground">
+                  <span className="block text-[13px] text-muted-foreground">
                     Sessão {inicio}–{horaBr(new Date(b.termino))} · anotações
                     até {fim}
                   </span>
@@ -193,13 +231,13 @@ function AgendaDoDia({
             );
           })}
           {nova && (
-            <li className="flex gap-3 rounded-md border border-primary bg-info-fundo px-3 py-2 text-sm font-semibold">
+            <li className="flex items-center gap-3 rounded-lg border border-primary bg-accent px-3 py-2.5 text-sm font-semibold">
               <b className="min-w-24 tabular-nums">
                 {nova.inicio}–{somarMinutos(nova.termino, ANOTACOES)}
               </b>
               <span>
                 Nova sessão ({primeiroNome(nova.paciente)})
-                <span className="block text-xs font-normal text-muted-foreground">
+                <span className="block text-[13px] font-normal text-muted-foreground">
                   Sessão {nova.inicio}–{nova.termino} · anotações até{" "}
                   {somarMinutos(nova.termino, ANOTACOES)}
                 </span>
@@ -208,7 +246,7 @@ function AgendaDoDia({
           )}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">
+      <p className="ui-dica">
         Cada sessão ocupa a agenda até o fim das anotações. Os nomes de outros
         pacientes não são exibidos aqui.
       </p>
@@ -235,11 +273,15 @@ function SessaoAgendada({
   const nomeCanal = resultado.canal === "ligacao" ? "ligação" : "WhatsApp";
 
   return (
-    <section
-      aria-label="Sessão agendada"
-      className="max-w-2xl space-y-5 rounded-lg border border-border bg-card p-6"
-    >
-      {resultado.canal === "email" &&
+    <section aria-label="Sessão agendada" className="ui-cartao max-w-[640px]">
+      {resultado.comunicacaoSuspensa && (
+        <Aviso tipo="alerta" titulo="Sessão agendada antes da revogação.">
+          O consentimento foi revogado e a comunicação ao titular foi suspensa.
+          Procure o supervisor para conduzir o encerramento.
+        </Aviso>
+      )}
+      {!resultado.comunicacaoSuspensa &&
+        resultado.canal === "email" &&
         (resultado.linkEnviadoPorEmail ? (
           <Aviso tipo="sucesso" titulo="Sessão agendada.">
             Link de confirmação enviado por e-mail.
@@ -277,10 +319,10 @@ function SessaoAgendada({
       />
       {whatsapp && (
         <div>
-          <p className="mb-1 text-xs font-semibold text-muted-foreground">
+          <p className="mb-1.5 text-[13px] font-semibold text-muted-foreground">
             Mensagem pronta
           </p>
-          <p className="rounded-md border border-border bg-muted/40 p-3 text-sm whitespace-pre-line [overflow-wrap:anywhere]">
+          <p className="rounded-[10px] border border-border bg-muted px-4 py-3.5 text-sm leading-[1.55] whitespace-pre-line [overflow-wrap:anywhere]">
             {whatsapp.mensagem}
           </p>
         </div>
@@ -290,7 +332,7 @@ function SessaoAgendada({
           A mensagem foi aberta, mas o horário do envio não ficou registrado.
         </Aviso>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-3">
         {whatsapp && (
           <a
             href={whatsapp.url}
@@ -299,7 +341,6 @@ function SessaoAgendada({
             onClick={() => registro.mutate()}
             className={cn(
               buttonVariants({
-                size: "lg",
                 variant: enviadaEm ? "outline" : "default",
               }),
             )}
@@ -313,11 +354,11 @@ function SessaoAgendada({
         )}
         <Link
           href="/agenda"
-          className={cn(buttonVariants({ size: "lg", variant: "outline" }))}
+          className={cn(buttonVariants({ variant: "outline" }))}
         >
           Ver na agenda
         </Link>
-        <Button size="lg" variant="outline" onClick={aoAgendarOutra}>
+        <Button variant="outline" onClick={aoAgendarOutra}>
           Agendar outra sessão
         </Button>
       </div>
@@ -325,10 +366,32 @@ function SessaoAgendada({
   );
 }
 
+// Os horários andam de 10 em 10 minutos (DF49).
+const HORARIO_DE_DEZ_EM_DEZ =
+  "Os horários da sessão andam de 10 em 10 minutos.";
+const emDezMinutos = (horario: string) =>
+  Number(horario.slice(3, 5)) % 10 === 0;
+
 // Agendamento de sessão pela secretaria ou pelo estagiário responsável (RF10).
-export default function AgendarSessaoPage() {
+function AgendarSessao() {
   const { data: sessao } = useSessao();
-  const [paciente, setPaciente] = useState<PacienteAgendavel | null>(null);
+  // Vindo da ficha do paciente (?caso=), o paciente já chega escolhido. O caso
+  // passa pela mesma busca da API, que só devolve quem a pessoa pode agendar.
+  const casoDaFicha = useSearchParams()?.get("caso") ?? null;
+  const daFicha = useQuery({
+    queryKey: ["sessoes", "pacientes", "caso", casoDaFicha],
+    queryFn: () =>
+      api<PacienteAgendavel[]>(
+        `/sessoes/pacientes?casoId=${encodeURIComponent(casoDaFicha!)}`,
+      ),
+    enabled: !!casoDaFicha && /^[0-9a-f-]{36}$/i.test(casoDaFicha),
+  });
+  // O paciente da ficha é derivado da resposta, sem atualizar estado durante a
+  // renderização nem num efeito: vale até a pessoa escolher outro (ou "Trocar
+  // paciente"), e daí em diante vale a escolha dela.
+  const [escolhido, setPaciente] = useState<PacienteAgendavel | null>();
+  const paciente =
+    escolhido !== undefined ? escolhido : (daFicha.data?.[0] ?? null);
   const [data, setData] = useState("");
   const [inicio, setInicio] = useState("");
   const [termino, setTermino] = useState("");
@@ -365,6 +428,11 @@ export default function AgendarSessaoPage() {
         setErros({ inicio: `${motivo}${livre}` });
       } else if (erro.status === 422 && erro.message.startsWith("O término")) {
         setErros({ termino: erro.message });
+      } else if (
+        erro.status === 422 &&
+        /^(A sessão precisa|Os horários)/.test(erro.message)
+      ) {
+        setErros({ inicio: erro.message });
       }
     },
   });
@@ -396,8 +464,8 @@ export default function AgendarSessaoPage() {
 
   if (resultado) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6">
-        <h1 className="text-2xl font-semibold text-marca">Agendar sessão</h1>
+      <div className="flex flex-col gap-6">
+        <h1 className="ui-titulo">Agendar sessão</h1>
         <SessaoAgendada resultado={resultado} aoAgendarOutra={recomecar} />
       </div>
     );
@@ -420,15 +488,32 @@ export default function AgendarSessaoPage() {
     const novos: Erros = {};
     if (!paciente) novos.paciente = "Escolha o paciente.";
     if (!data) novos.data = "Informe a data.";
-    if (!inicio) novos.inicio = "Informe o início.";
+    if (!inicio) {
+      novos.inicio = "Informe o início.";
+    } else if (!emDezMinutos(inicio)) {
+      novos.inicio = HORARIO_DE_DEZ_EM_DEZ;
+    } else if (
+      data &&
+      new Date(emBrasilia(data, inicio)).getTime() <= Date.now()
+    ) {
+      novos.inicio =
+        "A sessão precisa ser agendada para uma data e um horário futuros.";
+    }
     if (!termino) {
       novos.termino = "Informe o término.";
+    } else if (terminoEditado && !emDezMinutos(termino)) {
+      novos.termino = HORARIO_DE_DEZ_EM_DEZ;
     } else if (inicio && termino <= inicio) {
       novos.termino = `O término precisa ser depois do início (${inicio}). Exemplo: ${somarMinutos(inicio, DURACAO)}.`;
     }
     setErros(novos);
     setConflito(null);
-    if (Object.keys(novos).length > 0 || !paciente?.estagiario) return;
+    if (
+      Object.keys(novos).length > 0 ||
+      !paciente?.estagiario ||
+      paciente.contribuicao?.bloqueia
+    )
+      return;
     agendamento.mutate({
       casoId: paciente.casoId,
       inicio: emBrasilia(data, inicio),
@@ -437,6 +522,9 @@ export default function AgendarSessaoPage() {
   };
 
   const semVinculo = paciente !== null && !paciente.estagiario;
+  // Com a contribuição pendente da 2ª sessão em diante, "Agendar" fica
+  // indisponível (RF43); a API recusa do mesmo jeito.
+  const bloqueado = Boolean(paciente?.contribuicao?.bloqueia);
   // Conflito e término inválido já aparecem junto dos campos.
   const erroNosCampos =
     agendamento.error instanceof ErroApi &&
@@ -444,22 +532,18 @@ export default function AgendarSessaoPage() {
   const erroGeral = erroNosCampos ? null : agendamento.error;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold text-marca">Agendar sessão</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="ui-titulo">Agendar sessão</h1>
+        <p className="ui-subtitulo">
           Atendimento presencial na clínica: {DURACAO} minutos de sessão e{" "}
           {ANOTACOES} minutos de anotações. O paciente recebe um link para
-          confirmar a sessão pelo canal preferencial.
+          confirmar a sessão.
         </p>
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <form
-          noValidate
-          onSubmit={enviar}
-          className="space-y-5 rounded-lg border border-border bg-card p-6"
-        >
+        <form noValidate onSubmit={enviar} className="ui-cartao">
           <BuscaPaciente
             selecionado={paciente}
             erro={erros.paciente}
@@ -480,18 +564,23 @@ export default function AgendarSessaoPage() {
           )}
 
           {paciente?.estagiario && (
-            <div className="space-y-1">
-              <p className="text-sm font-semibold">Estagiário responsável</p>
-              <p className="flex items-center gap-2 rounded-md border border-dashed border-input bg-muted/40 px-3 py-2 text-sm font-semibold">
+            <AvisoContribuicao
+              paciente={paciente}
+              podeRegistrar={sessao?.perfil === "secretaria"}
+            />
+          )}
+
+          {paciente?.estagiario && (
+            <div className="flex flex-col gap-1.5">
+              <p className="ui-rotulo">Estagiário responsável</p>
+              <p className="flex h-11 items-center gap-2 rounded-lg border border-dashed border-[#c3cfd8] bg-muted px-3 text-[15px] font-semibold">
                 <UserRound
                   aria-hidden
                   className="size-4 text-muted-foreground"
                 />
                 {paciente.estagiario.nome}
               </p>
-              <p className="text-xs text-muted-foreground">
-                Preenchido pelo vínculo do caso.
-              </p>
+              <p className="ui-dica">Preenchido pelo vínculo do caso.</p>
             </div>
           )}
 
@@ -507,6 +596,8 @@ export default function AgendarSessaoPage() {
                 <input
                   {...props}
                   type="date"
+                  // O calendário não oferece dias que já passaram.
+                  min={hojeBr()}
                   className={classeEntrada}
                   value={data}
                   onChange={(e) => {
@@ -522,6 +613,7 @@ export default function AgendarSessaoPage() {
                 <input
                   {...props}
                   type="time"
+                  step={600}
                   className={classeEntrada}
                   value={inicio}
                   onChange={(e) => mudarInicio(e.target.value)}
@@ -533,6 +625,7 @@ export default function AgendarSessaoPage() {
                 <input
                   {...props}
                   type="time"
+                  step={600}
                   className={classeEntrada}
                   aria-invalid={
                     props["aria-invalid"] ?? (conflito ? true : undefined)
@@ -548,7 +641,7 @@ export default function AgendarSessaoPage() {
               )}
             </Campo>
           </div>
-          <p className="-mt-2 text-xs text-muted-foreground">
+          <p className="ui-dica -mt-2">
             O término é calculado automaticamente (início + {DURACAO} minutos).
             Você pode alterá-lo. Depois do término, a agenda reserva mais{" "}
             {ANOTACOES} minutos para as anotações do estagiário.
@@ -562,19 +655,13 @@ export default function AgendarSessaoPage() {
             </Aviso>
           )}
 
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              size="lg"
-              variant="outline"
-              onClick={recomecar}
-            >
+          <div className="flex justify-end gap-3">
+            <Button type="button" variant="outline" onClick={recomecar}>
               Cancelar
             </Button>
             <Button
               type="submit"
-              size="lg"
-              disabled={agendamento.isPending || semVinculo}
+              disabled={agendamento.isPending || semVinculo || bloqueado}
             >
               {agendamento.isPending ? "Agendando…" : "Agendar sessão"}
             </Button>
@@ -594,5 +681,14 @@ export default function AgendarSessaoPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// A página lê o ?caso= da ficha do paciente; useSearchParams pede o Suspense.
+export default function AgendarSessaoPage() {
+  return (
+    <Suspense fallback={<p role="status">Carregando…</p>}>
+      <AgendarSessao />
+    </Suspense>
   );
 }

@@ -1,8 +1,5 @@
-import {
-  voiceOverTest as test,
-  type VoiceOverPlaywright,
-} from "@guidepup/playwright";
-import { expect, type Page, type Route } from "@playwright/test";
+import { voiceOverTest as test } from "@guidepup/playwright";
+import { expect, type Page } from "@playwright/test";
 import type {
   CasoAguardando,
   CasoDoSupervisor,
@@ -12,13 +9,14 @@ import type {
   ResultadoVinculo,
   SupervisorDisponivel,
 } from "@clinica/shared";
+import { anexarFala, falou, irAte, ouvirFoco, simularRotas } from "./apoio";
 
-// RNF24 com o VoiceOver de verdade: a distribuição (RF18, RF20) e o vínculo do
-// estagiário (RF21) feitos com os comandos do leitor de tela, conferindo o que ele
+// RNF24 com o VoiceOver de verdade: a distribuição (RF18, RF20), o vínculo do
+// estagiário (RF21) e a consulta dos casos sob responsabilidade do estagiário e do
+// supervisor (RF23) feitos com os comandos do leitor de tela, conferindo o que ele
 // fala em cada passo. A API é simulada com os tipos de @clinica/shared, para o
 // teste não depender de banco no macOS.
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3333";
 const PACIENTE = "Paciente Leitor de Tela";
 const SUPERVISOR = "Carla Mendes";
 const ESTAGIARIO = "Bruno Lima";
@@ -53,6 +51,12 @@ const casoDoSupervisor: CasoDoSupervisor = {
   prioridade: "amarela",
   estagiario: null,
   prontuarioId: null,
+  situacao: "aguardando_vinculo",
+  vinculoEncerradoEm: null,
+  estagiarioId: null,
+  estagiarioAnterior: null,
+  estagiarioAnteriorId: null,
+  supervisor: "Carla Mendes E2E",
 };
 const estagiarios: EstagiarioDisponivel[] = [
   {
@@ -68,6 +72,45 @@ const vinculado: ResultadoVinculo = {
   estagiario: ESTAGIARIO,
   prontuarioId: "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b01",
 };
+
+// Casos da consulta do RF23: um paciente do Bruno e dois da Marina, para o filtro
+// falar "1 caso." e "2 casos.", e um que ainda aguarda o vínculo.
+const OUTRO_ESTAGIARIO = "Marina Souza";
+const casosDoRf23: CasoDoSupervisor[] = [
+  {
+    ...casoDoSupervisor,
+    estagiario: ESTAGIARIO,
+    estagiarioId: "6c7d8e9f-0a1b-4c2d-8e3f-4a5b6c7d8e01",
+    prontuarioId: vinculado.prontuarioId,
+    situacao: "em_atendimento",
+  },
+  {
+    ...casoDoSupervisor,
+    casoId: "8f6f2c1e-0b7a-4d0e-9a51-3f0b6b1d2c02",
+    numero: "2026-00043",
+    nome: "Paciente Dois",
+    estagiario: OUTRO_ESTAGIARIO,
+    estagiarioId: "6c7d8e9f-0a1b-4c2d-8e3f-4a5b6c7d8e02",
+    prontuarioId: "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b02",
+    situacao: "em_atendimento",
+  },
+  {
+    ...casoDoSupervisor,
+    casoId: "8f6f2c1e-0b7a-4d0e-9a51-3f0b6b1d2c03",
+    numero: "2026-00044",
+    nome: "Paciente Três",
+    estagiario: OUTRO_ESTAGIARIO,
+    estagiarioId: "6c7d8e9f-0a1b-4c2d-8e3f-4a5b6c7d8e02",
+    prontuarioId: "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b03",
+    situacao: "em_atendimento",
+  },
+  {
+    ...casoDoSupervisor,
+    casoId: "8f6f2c1e-0b7a-4d0e-9a51-3f0b6b1d2c04",
+    numero: "2026-00045",
+    nome: "Paciente Quatro",
+  },
+];
 
 // Responde às chamadas do site como a API responderia, com o CORS da API real.
 async function simularApi(page: Page, perfil: Perfil) {
@@ -92,70 +135,10 @@ async function simularApi(page: Page, perfil: Perfil) {
       return vinculado;
     },
   };
-  await page.route(`${API}/**`, async (route: Route) => {
-    const pedido = route.request();
-    const cors = {
-      "Access-Control-Allow-Origin": new URL(page.url()).origin,
-      "Access-Control-Allow-Credentials": "true",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE",
-    };
-    if (pedido.method() === "OPTIONS") {
-      return route.fulfill({ status: 204, headers: cors });
-    }
-    const chave = `${pedido.method()} ${new URL(pedido.url()).pathname}`;
-    const resposta = respostas[chave];
-    return route.fulfill(
-      resposta
-        ? { status: 200, headers: cors, json: resposta() }
-        : { status: 404, headers: cors, json: { message: "Não simulado." } },
-    );
-  });
+  await simularRotas(page, respostas);
 }
 
-// Avança o cursor do VoiceOver (VO + seta para a direita) até ele falar o texto.
-async function irAte(voiceOver: VoiceOverPlaywright, texto: string) {
-  for (let i = 0; i < 80; i++) {
-    if ((await voiceOver.lastSpokenPhrase()).includes(texto)) return;
-    await voiceOver.next();
-  }
-  throw new Error(`O VoiceOver não chegou a "${texto}".`);
-}
-
-// O VoiceOver falou o texto em algum momento (avisos ao vivo chegam com atraso).
-async function falou(voiceOver: VoiceOverPlaywright, texto: string) {
-  await expect
-    .poll(async () => (await voiceOver.spokenPhraseLog()).join(" | "), {
-      timeout: 10_000,
-    })
-    .toContain(texto);
-}
-
-// Depois de confirmar, o aviso de sucesso recebe o foco. Pede ao VoiceOver que
-// descreva o item com o foco do teclado, para conferir o que ele lê ali, mesmo
-// que a fala espontânea da troca de foco não tenha sido captada.
-async function ouvirAviso(
-  page: Page,
-  voiceOver: VoiceOverPlaywright,
-  texto: string,
-) {
-  await expect(
-    page.getByRole("status").filter({ hasText: texto }),
-  ).toBeFocused();
-  await voiceOver.perform(
-    voiceOver.keyboardCommands.describeItemWithKeyboardFocus,
-  );
-  await falou(voiceOver, texto);
-}
-
-async function anexarFala(voiceOver: VoiceOverPlaywright, nome: string) {
-  await test.info().attach(nome, {
-    body: JSON.stringify(await voiceOver.spokenPhraseLog(), null, 2),
-    contentType: "application/json",
-  });
-}
-
-test.describe("Leitor de tela na distribuição e no vínculo (RNF24)", () => {
+test.describe("Leitor de tela na distribuição, no vínculo e na consulta dos casos (RNF24)", () => {
   test("com o VoiceOver, a coordenação ouve a lista, o diálogo e o resultado da distribuição (RF18, RF20, RNF24)", async ({
     page,
     voiceOver,
@@ -180,10 +163,14 @@ test.describe("Leitor de tela na distribuição e no vínculo (RNF24)", () => {
 
       await irAte(voiceOver, "Confirmar distribuição");
       await voiceOver.act();
-      await ouvirAviso(page, voiceOver, "Caso distribuído");
+      await ouvirFoco(
+        voiceOver,
+        page.getByRole("status").filter({ hasText: "Caso distribuído" }),
+        "Caso distribuído",
+      );
       await falou(voiceOver, `agora está com ${SUPERVISOR}`);
     } finally {
-      await anexarFala(voiceOver, "fala-distribuicao.json");
+      await anexarFala(test.info(), voiceOver, "fala-distribuicao.json");
     }
   });
 
@@ -211,9 +198,77 @@ test.describe("Leitor de tela na distribuição e no vínculo (RNF24)", () => {
 
       await irAte(voiceOver, "Confirmar vínculo");
       await voiceOver.act();
-      await ouvirAviso(page, voiceOver, "O prontuário do caso foi criado");
+      await ouvirFoco(
+        voiceOver,
+        page
+          .getByRole("status")
+          .filter({ hasText: "O prontuário do caso foi criado" }),
+        "O prontuário do caso foi criado",
+      );
     } finally {
-      await anexarFala(voiceOver, "fala-vinculo.json");
+      await anexarFala(test.info(), voiceOver, "fala-vinculo.json");
+    }
+  });
+
+  test("com o VoiceOver, o estagiário ouve os próprios pacientes e as ações de cada um em 'Meus pacientes' (RF23, RNF24)", async ({
+    page,
+    voiceOver,
+  }) => {
+    await simularRotas(page, {
+      "GET /auth/sessao": () => ({
+        id: "u-2",
+        nome: ESTAGIARIO,
+        perfil: "estagiario",
+      }),
+      "GET /casos/meus": () => [casosDoRf23[0]],
+    });
+    await page.goto("/meus-pacientes", { waitUntil: "load" });
+    await page
+      .getByRole("heading", { name: "Meus pacientes", level: 1 })
+      .waitFor();
+    await voiceOver.navigateToWebContent();
+
+    try {
+      await irAte(voiceOver, `Ver ficha de ${PACIENTE}`);
+      expect(await voiceOver.lastSpokenPhrase()).toMatch(/link/i);
+      await irAte(voiceOver, `Abrir prontuário de ${PACIENTE}`);
+      expect(await voiceOver.lastSpokenPhrase()).toMatch(/link/i);
+    } finally {
+      await anexarFala(test.info(), voiceOver, "fala-meus-pacientes.json");
+    }
+  });
+
+  test("com o VoiceOver, o supervisor filtra 'Meus casos' pelo estagiário e ouve quantos casos ficaram (RF23, RNF24)", async ({
+    page,
+    voiceOver,
+  }) => {
+    await simularRotas(page, {
+      "GET /auth/sessao": () => ({
+        id: "u-1",
+        nome: "Equipe",
+        perfil: "supervisor",
+      }),
+      "GET /casos/meus": () => casosDoRf23,
+    });
+    await page.goto("/meus-casos", { waitUntil: "load" });
+    await page
+      .getByRole("group", { name: "Estagiário" })
+      .getByRole("radio", { name: ESTAGIARIO })
+      .waitFor();
+    await voiceOver.navigateToWebContent();
+
+    try {
+      await irAte(voiceOver, ESTAGIARIO);
+      expect(await voiceOver.lastSpokenPhrase()).toMatch(/radio|opção/i);
+      await voiceOver.act();
+      await falou(voiceOver, "1 caso.");
+
+      await irAte(voiceOver, OUTRO_ESTAGIARIO);
+      expect(await voiceOver.lastSpokenPhrase()).toMatch(/radio|opção/i);
+      await voiceOver.act();
+      await falou(voiceOver, "2 casos.");
+    } finally {
+      await anexarFala(test.info(), voiceOver, "fala-filtro-meus-casos.json");
     }
   });
 });

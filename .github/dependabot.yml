@@ -30,3 +30,13 @@ updates:
     schedule: { interval: weekly }
     commit-message:
       prefix: ci
+  # Dependências do site de documentação (documentacao/requirements.txt).
+  - package-ecosystem: pip
+    directory: /documentacao
+    target-branch: development
+    schedule: { interval: weekly }
+    commit-message:
+      prefix: build
+    groups:
+      documentacao:
+        patterns: ["*"]

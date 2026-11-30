@@ -17,7 +17,7 @@ import {
   ilike,
   inArray,
   lt,
-  ne,
+  notInArray,
   or,
 } from 'drizzle-orm';
 import {
@@ -43,24 +43,27 @@ import type { UsuarioAutenticado } from '../../auth/usuario-autenticado';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
 import { escaparLike } from '../../common/busca';
 import { DB } from '../../database/database.module';
+import {
+  comunicarSePermitido,
+  exigirConsentimento,
+  semRevogacao,
+} from '../../common/consentimento';
 import { EmailService } from '../../notificacoes/email.service';
 import { ParametrosService } from '../../parametros/parametros.service';
+import { ContribuicaoPendenteService } from '../administrativo/contribuicao-pendente.service';
 import { gerarToken } from '../acesso/credenciais';
+import { prazoDeConfirmacao } from './confirmacao.service';
 import {
-  celularParaWhatsapp,
   dataBrasilia,
   diaDaSemana,
   formatarCelular,
   horaBrasilia,
   inicioDoDia,
+  linkDoWhatsapp,
   MINUTO,
 } from './horario';
 
 const estagiario = aliasedTable(usuarios, 'estagiario');
-
-// O link de confirmação vale até o prazo de confirmação do RF14 (padrão de 12 horas
-// antes do início). O parâmetro e a página de confirmação entram com o RF14, no Ciclo 4.
-const PRAZO_CONFIRMACAO_HORAS = 12;
 
 const SEM_VINCULO =
   'Este paciente ainda não tem estagiário vinculado. Não é possível agendar sessão para ele agora. O vínculo é feito pelo supervisor do caso.';
@@ -75,6 +78,8 @@ const violaExclusao = (erro: unknown) => {
   const e = erro as { code?: string; cause?: { code?: string } };
   return e?.code === '23P01' || e?.cause?.code === '23P01';
 };
+
+const emDezMinutos = (horario: Date) => horario.getTime() % (10 * MINUTO) === 0;
 
 type Intervalo = { inicio: Date; termino: Date; fim: Date };
 type SessaoExistente = {
@@ -95,17 +100,19 @@ export class SessoesService {
     private readonly email: EmailService,
     private readonly parametros: ParametrosService,
     private readonly config: ConfigService,
+    private readonly contribuicao: ContribuicaoPendenteService,
   ) {}
 
   // Pacientes para a busca da tela (RF10). O estagiário vê só os próprios pacientes.
   async buscarPacientes(
-    { busca }: BuscaPacientes,
+    { busca, casoId }: BuscaPacientes,
     usuario: UsuarioAutenticado,
   ): Promise<PacienteAgendavel[]> {
     const linhas = await this.db
       .select({
         casoId: casos.id,
         nome: inscricoes.nomeCompleto,
+        ciclo: casos.cicloAtendimento,
         estagiarioId: estagiario.id,
         estagiarioNome: estagiario.nome,
       })
@@ -121,10 +128,12 @@ export class SessoesService {
       .leftJoin(estagiario, eq(estagiario.id, vinculosEstagiario.estagiarioId))
       .where(
         and(
-          ne(casos.situacao, 'encerrado'),
+          notInArray(casos.situacao, ['encerrado', 'encerrado_por_alta']),
+          semRevogacao(inscricoes.id),
           busca
             ? ilike(inscricoes.nomeCompleto, `%${escaparLike(busca)}%`)
             : undefined,
+          casoId ? eq(casos.id, casoId) : undefined,
           usuario.perfil === 'estagiario'
             ? eq(vinculosEstagiario.estagiarioId, usuario.id)
             : undefined,
@@ -132,6 +141,15 @@ export class SessoesService {
       )
       .orderBy(asc(inscricoes.nomeCompleto))
       .limit(20);
+    // Contribuição do ciclo (RF43), para a tela avisar antes de agendar.
+    const contribuicao = new Map(
+      await this.contribuicao.noAgendamento(
+        linhas
+          .filter((l) => l.estagiarioId)
+          .map((l) => ({ id: l.casoId, ciclo: l.ciclo })),
+        usuario.perfil,
+      ),
+    );
     return linhas.map((l) => ({
       casoId: l.casoId,
       nome: l.nome,
@@ -139,6 +157,7 @@ export class SessoesService {
         l.estagiarioId && l.estagiarioNome
           ? { id: l.estagiarioId, nome: l.estagiarioNome }
           : null,
+      contribuicao: contribuicao.get(l.casoId) ?? null,
     }));
   }
 
@@ -183,6 +202,12 @@ export class SessoesService {
     autor: UsuarioAutenticado,
   ): Promise<ResultadoAgendamento> {
     const paciente = await this.buscarPaciente(dados.casoId);
+    // A alta encerra o vínculo: o motivo certo vem antes do "sem estagiário" (RF68).
+    if (paciente.situacao === 'encerrado_por_alta') {
+      throw new UnprocessableEntityException(
+        'Caso encerrado por alta. Para um novo agendamento, a coordenação precisa reabrir o caso.',
+      );
+    }
     if (autor.perfil === 'estagiario' && paciente.estagiarioId !== autor.id) {
       throw new ForbiddenException(NAO_RESPONSAVEL);
     }
@@ -194,6 +219,11 @@ export class SessoesService {
         'Só é possível agendar sessão para paciente em atendimento.',
       );
     }
+    // Da 2ª sessão do ciclo em diante, só com a contribuição paga (RF43).
+    await this.contribuicao.recusarAgendamento(
+      { id: dados.casoId, ciclo: paciente.cicloAtendimento },
+      paciente.nome,
+    );
     const estagiarioId = paciente.estagiarioId;
 
     const duracao = await this.parametros.numero('duracao_sessao_minutos');
@@ -204,6 +234,17 @@ export class SessoesService {
     const termino = dados.termino
       ? new Date(dados.termino)
       : new Date(inicio.getTime() + duracao * MINUTO);
+    if (inicio.getTime() <= Date.now()) {
+      throw new UnprocessableEntityException(
+        'A sessão precisa ser agendada para uma data e um horário futuros.',
+      );
+    }
+    // Os horários andam de 10 em 10 minutos (DF49).
+    if (![inicio, ...(dados.termino ? [termino] : [])].every(emDezMinutos)) {
+      throw new UnprocessableEntityException(
+        'Os horários da sessão andam de 10 em 10 minutos.',
+      );
+    }
     if (termino <= inicio) {
       throw new UnprocessableEntityException(
         `O término precisa ser depois do início (${horaBrasilia(inicio)}).`,
@@ -218,15 +259,17 @@ export class SessoesService {
     await this.recusarConflito(dados.casoId, estagiarioId, novo, anotacoes);
 
     const { token, hash } = gerarToken();
-    const prazo = new Date(
-      inicio.getTime() - PRAZO_CONFIRMACAO_HORAS * 60 * MINUTO,
-    );
-    // Sessão marcada em cima da hora: o link vale até o início.
-    const expiraEm = prazo > new Date() ? prazo : inicio;
+    // O link vale até o início, para o cancelamento (RF15, RNF59); o prazo de
+    // confirmação é conferido à parte (RF14).
+    const expiraEm = inicio;
+    const prazoHoras = await this.parametros.numero('prazo_confirmacao_horas');
+    // Sessão marcada depois do prazo: a mensagem não pede uma confirmação recusada.
+    const podeConfirmar = new Date() <= prazoDeConfirmacao(inicio, prazoHoras);
     // Dois agendamentos simultâneos passam pela consulta acima; as restrições de
     // exclusão do banco decidem (RNF9).
     const sessao = await this.db
       .transaction(async (tx) => {
+        await exigirConsentimento(tx, dados.casoId);
         const [sessao] = await tx
           .insert(sessoesAtendimento)
           .values({
@@ -286,21 +329,40 @@ export class SessoesService {
 
     // Canal e-mail: o link sai depois do commit; se falhar, a sessão continua agendada
     // e a tela avisa. Canal WhatsApp ou ligação: a secretaria envia a mensagem (DF24).
-    if (paciente.canal === 'email' && paciente.email) {
-      try {
-        await this.enviarLink(paciente.email, paciente.nome, inicio, link);
-        resultado.linkEnviadoPorEmail = true;
-      } catch (erro) {
-        this.logger.error(`Link da sessão ${sessao.id} não enviado`, erro);
-      }
-    } else if (paciente.celular) {
-      const mensagem = this.mensagemWhatsapp(paciente.nome, inicio, link);
-      resultado.whatsapp = {
-        celular: formatarCelular(paciente.celular),
-        mensagem,
-        url: `https://wa.me/${celularParaWhatsapp(paciente.celular)}?text=${encodeURIComponent(mensagem)}`,
-      };
-    }
+    const comunicacao = await comunicarSePermitido(
+      this.db,
+      dados.casoId,
+      async () => {
+        if (paciente.canal === 'email' && paciente.email) {
+          try {
+            await this.enviarLink(
+              paciente.email,
+              paciente.nome,
+              inicio,
+              link,
+              prazoHoras,
+              podeConfirmar,
+            );
+            resultado.linkEnviadoPorEmail = true;
+          } catch (erro) {
+            this.logger.error(`Link da sessão ${sessao.id} não enviado`, erro);
+          }
+        } else if (paciente.celular) {
+          const mensagem = this.mensagemWhatsapp(
+            paciente.nome,
+            inicio,
+            link,
+            podeConfirmar,
+          );
+          resultado.whatsapp = {
+            celular: formatarCelular(paciente.celular),
+            mensagem,
+            url: linkDoWhatsapp(paciente.celular, mensagem),
+          };
+        }
+      },
+    );
+    if (!comunicacao.enviado) resultado.comunicacaoSuspensa = true;
     return resultado;
   }
 
@@ -309,6 +371,7 @@ export class SessoesService {
     const [sessao] = await this.db
       .select({
         id: sessoesAtendimento.id,
+        casoId: sessoesAtendimento.casoId,
         estagiarioId: sessoesAtendimento.estagiarioId,
         mensagemWhatsappEm: sessoesAtendimento.mensagemWhatsappEm,
       })
@@ -320,6 +383,7 @@ export class SessoesService {
     }
     const agora = new Date();
     await this.db.transaction(async (tx) => {
+      await exigirConsentimento(tx, sessao.casoId);
       await tx
         .update(sessoesAtendimento)
         .set({ mensagemWhatsappEm: agora })
@@ -495,9 +559,14 @@ export class SessoesService {
     return nome.trim().split(/\s+/)[0];
   }
 
-  private mensagemWhatsapp(nome: string, inicio: Date, link: string) {
+  private mensagemWhatsapp(
+    nome: string,
+    inicio: Date,
+    link: string,
+    podeConfirmar: boolean,
+  ) {
     return `Olá, ${this.primeiroNome(nome)}! Sua sessão na Clínica Escola de Psicologia da FBr está agendada para ${diaDaSemana(inicio)}, ${dataBrasilia(inicio)}, às ${horaBrasilia(inicio)}.
-Confirme sua presença pelo link: ${link}`;
+${podeConfirmar ? `Confirme sua presença pelo link: ${link}` : `O prazo para confirmar pelo site já terminou. Se você vai à sessão, avise a secretaria. Veja os dados da sessão pelo link: ${link}`}`;
   }
 
   private async enviarLink(
@@ -505,14 +574,21 @@ Confirme sua presença pelo link: ${link}`;
     nome: string,
     inicio: Date,
     link: string,
+    prazoHoras: number,
+    podeConfirmar: boolean,
   ) {
     await this.email.enviar(
       email,
       'Sessão agendada na Clínica Escola FBr',
       `<p>Olá, ${escaparHtml(this.primeiroNome(nome))}.</p>
 <p>Sua sessão na Clínica Escola de Psicologia da FBr está agendada para ${diaDaSemana(inicio)}, ${dataBrasilia(inicio)}, às ${horaBrasilia(inicio)}. O atendimento é presencial, na clínica.</p>
-<p>Confirme sua presença pelo link: <a href="${link}">${link}</a></p>
-<p>A confirmação pode ser feita até ${PRAZO_CONFIRMACAO_HORAS} horas antes do início da sessão.</p>`,
+${
+  podeConfirmar
+    ? `<p>Confirme sua presença pelo link: <a href="${link}">${link}</a></p>
+<p>A confirmação pode ser feita até ${prazoHoras} horas antes do início da sessão.</p>`
+    : `<p>O prazo para confirmar pelo site já terminou. Se você vai à sessão, avise a secretaria.</p>
+<p>Veja os dados da sessão pelo link: <a href="${link}">${link}</a></p>`
+}`,
     );
   }
 }

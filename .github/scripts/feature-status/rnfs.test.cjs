@@ -305,6 +305,96 @@ test("RNF51 e RNF52 exigem os testes e o registro da implantação", () => {
   );
 });
 
+test("RNF43 exige o e2e e o teste com o leitor de tela, como o RNF56", () => {
+  const e2e = {
+    nome: "a pré-visualização passa pelo axe (RF45, RNF43)",
+    origem: "e2e",
+  };
+  const leitor = {
+    nome: "com o VoiceOver, a pessoa ouve a declaração (RF45, RNF43)",
+    origem: "leitor-de-tela",
+  };
+  const linha = (testes) => ({ rnf: "RNF43", testes, registros: [] });
+
+  // O e2e do CI chega antes do VoiceOver e não basta sozinho.
+  assert.equal(R.todosVerificados([linha([e2e])]), false);
+  assert.equal(R.todosVerificados([linha([leitor])]), false);
+  assert.equal(R.todosVerificados([linha([e2e, leitor])]), true);
+  assert.match(
+    R.comentarioRnfs([linha([e2e])], "https://x/runs/1"),
+    /\| RNF43 \| ⏳ falta: teste de leitor-de-tela \|/,
+  );
+});
+
+test("RNF41 exige o e2e das interações e o registro do teste com pessoas", () => {
+  const e2e = {
+    nome: "o paciente emite a declaração em até 3 interações (RF45, RNF41)",
+    origem: "e2e",
+  };
+  const registro = { rnf: "RNF41", link: "https://x/teste", autor: "a" };
+  const linha = (testes, registros = []) => ({
+    rnf: "RNF41",
+    testes,
+    registros,
+  });
+
+  // O e2e conta as interações, mas não substitui o teste com pessoas.
+  assert.equal(R.todosVerificados([linha([e2e])]), false);
+  assert.equal(R.todosVerificados([linha([], [registro])]), false);
+  assert.equal(R.todosVerificados([linha([e2e], [registro])]), true);
+  assert.match(
+    R.comentarioRnfs([linha([e2e])], "https://x/runs/1"),
+    /\| RNF41 \| ⏳ falta: registro com \/rnf \|/,
+  );
+});
+
+test("RNF37 exige o teste da API, o da folha no site e o registro da revisão do modelo", () => {
+  const api = {
+    nome: "não traz nenhum dado clínico (RF45, RNF37)",
+    origem: "api",
+  };
+  const web = {
+    nome: "mostra a pré-visualização (RF45, RNF37)",
+    origem: "web",
+  };
+  const registro = { rnf: "RNF37", link: "https://x/modelo", autor: "a" };
+  const linha = (testes, registros = []) => ({
+    rnf: "RNF37",
+    testes,
+    registros,
+  });
+
+  assert.equal(R.todosVerificados([linha([api])]), false);
+  assert.equal(R.todosVerificados([linha([api, web])]), false);
+  assert.equal(R.todosVerificados([linha([api], [registro])]), false);
+  assert.equal(R.todosVerificados([linha([api, web], [registro])]), true);
+  assert.match(
+    R.comentarioRnfs([linha([api])], "https://x/runs/1"),
+    /\| RNF37 \| ⏳ falta: teste de web, registro com \/rnf \|/,
+  );
+});
+
+test("RNF44 exige o teste da API e o registro da reemissão", () => {
+  const api = {
+    nome: "emite com os dados do registro (RF45, RNF44)",
+    origem: "api",
+  };
+  const registro = { rnf: "RNF44", link: "https://x/escopo", autor: "a" };
+  const linha = (testes, registros = []) => ({
+    rnf: "RNF44",
+    testes,
+    registros,
+  });
+
+  // O teste da emissão não cobre a reemissão nem a verificação pública.
+  assert.equal(R.todosVerificados([linha([api])]), false);
+  assert.equal(R.todosVerificados([linha([api], [registro])]), true);
+  assert.match(
+    R.comentarioRnfs([linha([api])], "https://x/runs/1"),
+    /\| RNF44 \| ⏳ falta: registro com \/rnf \|/,
+  );
+});
+
 test("RNF10 e RNF25 exigem os testes e o registro da inspeção", () => {
   for (const rnf of ["RNF10", "RNF25"]) {
     const api = { nome: `teste (RF10, ${rnf})`, origem: "api" };

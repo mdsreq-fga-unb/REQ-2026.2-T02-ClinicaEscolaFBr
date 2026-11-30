@@ -19,7 +19,7 @@ on:
   # CI ou testes com leitor de tela concluídos na development, a versão integrada:
   # o relatório dos testes reavalia o D4.5 das features.
   workflow_run:
-    workflows: [CI, Leitor de tela]
+    workflows: [CI, Leitor de tela, Carga]
     types: [completed]
     branches: [development]
   schedule:
@@ -65,19 +65,27 @@ jobs:
           EXECUCAO: ${{ github.event.workflow_run.id }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
         run: |
-          # Um relatório do CI e um dos testes com leitor de tela. Do workflow que
-          # acabou de concluir, o daquela execução; do outro, o mais recente da development.
+          # Os relatórios do CI, dos testes com leitor de tela e da carga. Do workflow que
+          # acabou de concluir, o daquela execução; dos outros, o mais recente da development.
           # Sem nenhum relatório (PR só de documentação), segue sem ele. Só valem
           # execuções da development deste repositório, nunca a de um fork.
+          # Os artefatos vêm do mais novo para o mais antigo, misturando os das PRs. Num dia
+          # com muitas PRs, os 30 primeiros podem ser todos de outras branches; por isso a
+          # busca passa por todas as páginas e fica com o primeiro da development.
           ultimo() {
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=30" \
-              --jq '[.artifacts[] | select(.workflow_run.head_branch == "development" and .workflow_run.head_repository_id == .workflow_run.repository_id and (.expired | not))][0].workflow_run.id // empty'
+            local id
+            id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" \
+              --jq '.artifacts[] | select(.workflow_run.head_branch == "development" and .workflow_run.head_repository_id == .workflow_run.repository_id and (.expired | not)) | .workflow_run.id' \
+              | head -n 1) || true
+            echo "$id"
           }
-          CI=""; LEITOR=""
+          CI=""; LEITOR=""; CARGA=""
           if [ "$WORKFLOW" = "CI" ]; then CI="$EXECUCAO"; fi
           if [ "$WORKFLOW" = "Leitor de tela" ]; then LEITOR="$EXECUCAO"; fi
           [ -n "$CI" ] || CI=$(ultimo rnfs-verificados)
           [ -n "$LEITOR" ] || LEITOR=$(ultimo rnfs-leitor-de-tela)
+          # Da carga, só existe relatório das execuções contra a homologação.
+          CARGA=$(ultimo rnfs-carga)
           RUNS="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
           FONTES=()
           if [ -n "$CI" ] && gh run download "$CI" -R "$GITHUB_REPOSITORY" -n rnfs-verificados -D "$RUNNER_TEMP/ci"; then
@@ -87,11 +95,17 @@ jobs:
           if [ -n "$LEITOR" ] && gh run download "$LEITOR" -R "$GITHUB_REPOSITORY" -n rnfs-leitor-de-tela -D "$RUNNER_TEMP/leitor"; then
             FONTES+=("$RUNNER_TEMP/leitor/rnfs-verificados.json" "$RUNS/$LEITOR")
           fi
-          if [ ${#FONTES[@]} -gt 0 ]; then
+          if [ -n "$CARGA" ] && gh run download "$CARGA" -R "$GITHUB_REPOSITORY" -n rnfs-carga -D "$RUNNER_TEMP/carga"; then
+            FONTES+=("$RUNNER_TEMP/carga/rnfs-verificados.json" "$RUNS/$CARGA")
+          fi
+          # Sem o relatório do CI, a avaliação ficaria só com os testes de leitor de tela e
+          # de carga e reescreveria como "sem evidência" o que o CI já tinha verificado.
+          # Nesse caso, o D4.5 não é avaliado nesta execução.
+          if [ -f "$RUNNER_TEMP/ci/rnfs-verificados.json" ]; then
             node .github/scripts/feature-status/juntar-rnfs.cjs "$RUNNER_TEMP/rnfs-verificados.json" "${FONTES[@]}"
             echo "RELATORIO_RNFS=$RUNNER_TEMP/rnfs-verificados.json" >> "$GITHUB_ENV"
           else
-            echo "::notice::Sem relatório de RNFs da development: o D4.5 não foi avaliado nesta execução."
+            echo "::notice::Sem relatório do CI da development: o D4.5 não foi avaliado nesta execução."
           fi
       - uses: actions/github-script@v9
         env:
@@ -106,8 +120,11 @@ jobs:
 
   issue-da-feature:
     name: PR cita a issue da feature
-    # PRs de feature precisam declarar a issue (por exemplo, "Refs #48").
-    if: github.event_name == 'pull_request' && github.event.action != 'closed' && startsWith(github.event.pull_request.title, 'feat')
+    # PRs de feature precisam declarar a issue (por exemplo, "Refs #48"). O título
+    # pode já vir com o prefixo "destino <- origem | " do Padronizar título. O tipo
+    # é conferido com os dois-pontos ou o escopo: só "feat" no começo casaria também
+    # com o prefixo de uma PR cujo destino é uma branch "feat/...".
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && (startsWith(github.event.pull_request.title, 'feat:') || startsWith(github.event.pull_request.title, 'feat(') || contains(github.event.pull_request.title, '| feat:') || contains(github.event.pull_request.title, '| feat('))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -120,6 +137,36 @@ jobs:
             const pr = context.payload.pull_request;
             if (issuesCitadas(pr.title, pr.body).length === 0) {
               core.setFailed('A PR de feature precisa declarar a issue da feature na descrição, com "Refs", "Closes", "Fixes" ou "Resolves", por exemplo "Refs #48".');
+            }
+
+  dor-da-feature:
+    name: DoR aprovado antes do código
+    # A construção só começa com o DoR aprovado (seção 9.1.5 do DoR): a PR de
+    # feature que cita uma issue de feature ainda sem o checklist [B] completo e o
+    # registro preenchido falha. As issues que não são de feature não contam.
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && (startsWith(github.event.pull_request.title, 'feat:') || startsWith(github.event.pull_request.title, 'feat(') || contains(github.event.pull_request.title, '| feat:') || contains(github.event.pull_request.title, '| feat('))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { issuesCitadas, featuresSemDoR } = require('./.github/scripts/feature-status/logica.cjs');
+            const pr = context.payload.pull_request;
+            const issues = [];
+            for (const numero of issuesCitadas(pr.title, pr.body)) {
+              try {
+                const { data } = await github.rest.issues.get({ ...context.repo, issue_number: numero });
+                issues.push(data);
+              } catch (erro) {
+                core.warning(`Não consegui ler a issue #${numero}: ${erro.message}`);
+              }
+            }
+            const semDoR = featuresSemDoR(issues);
+            if (semDoR.length > 0) {
+              core.setFailed(`A feature ainda não tem o DoR aprovado: ${semDoR.map((n) => `#${n}`).join(', ')}. Complete os critérios [B] e o registro da avaliação do DoR na issue antes do código (seção 9.1.5).`);
             }
 
   testes:

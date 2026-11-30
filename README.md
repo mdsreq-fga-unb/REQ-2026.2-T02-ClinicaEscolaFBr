@@ -4,6 +4,8 @@ Sistema web responsivo para digitalização e gestão da **Clínica Escola de Ps
 
 📚 **Documentação do projeto (GitHub Pages):** <https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/>
 
+🖥️ **Sistema:** validação, com dados fictícios, em <https://validacao.clinica.fbr.edu.br>, e produção em <https://clinica.fbr.edu.br>. As contas de demonstração, uma por perfil, estão na página inicial da documentação, em [Acesso ao sistema](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/#acesso-ao-sistema).
+
 ---
 
 ## Sumário
@@ -47,13 +49,13 @@ O **Clínica Escola FBr** digitaliza as etapas permitidas pela regulação — i
 
 O sistema atende a cinco públicos:
 
-- **Pacientes e responsáveis:** inscrição on-line, consulta da posição na fila e confirmação de presença;
-- **Secretaria:** gestão de inscrições, triagem e fila de espera;
+- **Pacientes e responsáveis:** inscrição on-line, consulta da situação da inscrição, confirmação de presença e declaração de comparecimento;
+- **Secretaria:** agendamento e confirmação de sessões, faltas, contribuição social e declarações de comparecimento;
 - **Estagiários:** agendamento, registro de evolução e prontuário;
-- **Supervisores:** acompanhamento e supervisão dos casos;
-- **Coordenação:** indicadores, relatórios e gestão geral da clínica.
+- **Supervisores:** triagem, vínculo do estagiário, validação das evoluções e revisão do relatório final;
+- **Coordenação:** triagem, fila de espera, distribuição dos casos, usuários, indicadores e registro de acessos.
 
-O MVP reúne 54 dos 68 requisitos funcionais vigentes (ver o [Backlog de Produto](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/unidade-2/requisitos/backlog/)).
+Os requisitos que entram no MVP, e a contagem atualizada, estão em [Priorização e MVP](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/requisitos/priorizacao-e-mvp/#1023-definicao-do-mvp).
 
 ---
 
@@ -547,7 +549,7 @@ source .venv/bin/activate
 ```
 
 ```bash
-pip install mkdocs-material pymdown-extensions
+pip install -r documentacao/requirements.txt
 ```
 
 </details>
@@ -564,7 +566,7 @@ py -m venv .venv
 ```
 
 ```powershell
-pip install mkdocs-material pymdown-extensions
+pip install -r documentacao/requirements.txt
 ```
 
 </details>
@@ -579,16 +581,26 @@ pip install mkdocs-material pymdown-extensions
 
 Nas próximas vezes, basta ativar o ambiente (`source .venv/bin/activate` ou `.venv\Scripts\Activate.ps1`) e rodar `pnpm docs:serve`.
 
-O site publicado é atualizado **automaticamente** quando uma alteração em `documentacao/` chega à branch `main`.
+O site publicado é atualizado **automaticamente** quando uma alteração em `documentacao/` chega à branch `development`, a versão integrada; o rodapé do site mostra a data da última publicação. Detalhes em [Publicação da documentação](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/processo/boas-praticas-github/#publicacao-da-documentacao).
+
+As tabelas de priorização, MVP e backlog, os índices e as contagens de requisitos são geradas do catálogo `documentacao/dados/requisitos.yml`. Antes de abrir a PR, confira o catálogo e o site como o docs-check faz:
+
+```bash
+python documentacao/scripts/verificar_catalogo.py
+```
+
+```bash
+mkdocs build --strict --config-file documentacao/mkdocs.yml
+```
 
 ---
 
 ## Como contribuir
 
-1. **Nunca faça commit direto na `main`.** Crie uma branch a partir da `main` atualizada:
+1. **Nunca faça commit direto na `main` nem na `development`.** Crie uma branch a partir da `development` atualizada:
 
    ```bash
-   git checkout main
+   git checkout development
    ```
 
    ```bash
@@ -615,7 +627,7 @@ O site publicado é atualizado **automaticamente** quando uma alteração em `do
    git push -u origin tipo/descricao-curta
    ```
 
-4. **Abra um Pull Request** para a `main` preenchendo o template. O CI verifica automaticamente o código e as mensagens de commit; a PR só entra depois da revisão de outro integrante.
+4. **Abra um Pull Request** para a `development` preenchendo o template. O CI verifica automaticamente o código e as mensagens de commit; a PR só entra depois da revisão de outro integrante.
 
 **Onde fica cada coisa ao construir uma feature:**
 
@@ -624,9 +636,9 @@ O site publicado é atualizado **automaticamente** quando uma alteração em `do
 - validações e tipos compartilhados: `packages/shared/src/`;
 - tabelas: `packages/database/src/schema/`, sempre com `pnpm db:generate` no mesmo PR.
 
-**Testes que verificam um RNF** citam no nome o RF da feature e o RNF, entre parênteses, por exemplo `describe('Restrição de acesso ao prontuário (RF55)')` com `it('o registro de acessos não pode ser alterado nem apagado (RNF52)')`. Assim o CI conta o teste como evidência do D4.5 da feature. O que não é teste automático entra com o comentário `/rnf RNF53 <link>` na issue. A convenção completa está em [Verificação dos RNFs (D4.5)](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/unidade-1/gestao/boas-praticas-github/#verificacao-dos-rnfs-d45).
+**Testes que verificam um RNF** citam no nome o RF da feature e o RNF, entre parênteses, por exemplo `describe('Restrição de acesso ao prontuário (RF55)')` com `it('o registro de acessos não pode ser alterado nem apagado (RNF52)')`. Assim o CI conta o teste como evidência do D4.5 da feature. O que não é teste automático entra com o comentário `/rnf RNF53 <link>` na issue. A convenção completa está em [Verificação dos RNFs (D4.5)](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/processo/boas-praticas-github/#verificacao-dos-rnfs-d45).
 
-Mais orientações em [Boas práticas de utilização do GitHub](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/unidade-1/gestao/boas-praticas-github/).
+Mais orientações em [Boas práticas de utilização do GitHub](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/processo/boas-praticas-github/).
 
 ---
 
@@ -727,4 +739,4 @@ pnpm db:migrate
 | Nicolas Costa     | Analista de Viabilidade                                              |
 | Jônatas Farias    | Analista de Negócio                                                  |
 
-Todos atuam como **Líderes de Feature** dos conjuntos de features sob sua responsabilidade. A divisão completa está na [composição da equipe](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/unidade-1/gestao/equipe-comunicacao/) e em [Features e backlog](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/visao-geral/backlog/), com o ciclo e o status de cada feature.
+Todos atuam como **Líderes de Feature** dos conjuntos de features sob sua responsabilidade. A divisão completa está na [composição da equipe](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/processo/equipe-e-cliente/) e em [Features e backlog](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/visao-geral/backlog/), com o ciclo e o status de cada feature.

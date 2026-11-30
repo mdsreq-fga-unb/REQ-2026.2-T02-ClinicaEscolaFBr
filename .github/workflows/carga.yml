@@ -1,0 +1,157 @@
+name: Carga
+
+# Teste de carga do cenário de referência do RNF12 e do RNF21: 30 pessoas da
+# equipe por 10 minutos, sobre a massa de dois semestres (semear-carga). Em
+# seguida, o RNF47: 10 pessoas da coordenação consultando os indicadores de um
+# período de 12 meses (RF48), cada consulta em até 5 segundos.
+# - Com "somente_rnf47": roda só o RNF47, sem o cenário de referência antes. Nunca
+#   conta como evidência do D4.5, para não trocar o artefato rnfs-carga, que traz o
+#   RNF12 e o RNF21, por um só com o RNF47.
+# - Sem "api": sobe a API e o banco no próprio runner. Serve de alerta antecipado,
+#   mas não é evidência, porque o RNF pede um ambiente igual ao de produção.
+# - Com "api" e "homologacao": roda contra a homologação, e o resultado entra no
+#   D4.5 das features pelo Feature Status (artefato rnfs-carga).
+# Procedimento: documentacao/docs/construcao/teste-de-carga.md
+on:
+  workflow_dispatch:
+    inputs:
+      api:
+        description: "Endereço da API da homologação (vazio: sobe no runner)"
+        required: false
+        default: ""
+      duracao:
+        description: "Duração da carga (ignorada quando conta como evidência: sempre 10m)"
+        required: false
+        default: "10m"
+      homologacao:
+        description: "Contar como evidência do D4.5 (só contra a homologação)"
+        type: boolean
+        default: false
+      somente_rnf47:
+        description: "Rodar só a carga dos indicadores (RNF47), sem a do RNF12 e do RNF21 antes"
+        type: boolean
+        default: false
+  schedule:
+    # Todo dia 1º, como alerta antecipado de desempenho.
+    - cron: "0 11 1 * *"
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  carga:
+    name: Carga (RNF12, RNF21 e RNF47)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: clinica
+          POSTGRES_PASSWORD: clinica
+          POSTGRES_DB: clinica
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clinica"
+          --health-interval 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://clinica:clinica@localhost:5432/clinica
+      API_PORT: 3333
+      WEB_URL: http://localhost:3000
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      # Chaves só deste job, para dados fictícios; nunca usadas em produção.
+      CHAVE_DADOS: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      SENHA_CARGA: ${{ secrets.SENHA_CARGA || 'senha-so-do-teste-de-carga-1' }}
+      API_ALVO: ${{ inputs.api }}
+      # A execução só do RNF47 nunca conta, para não substituir a evidência do
+      # RNF12 e do RNF21 no artefato rnfs-carga mais novo da development.
+      EVIDENCIA: ${{ inputs.homologacao && inputs.api != '' && !inputs.somente_rnf47 }}
+      SOMENTE_RNF47: ${{ inputs.somente_rnf47 }}
+      # A evidência do D4.5 é sempre o cenário de referência completo (10 minutos);
+      # a duração escolhida só vale para as execuções que não contam.
+      DURACAO: ${{ (inputs.homologacao && inputs.api != '') && '10m' || inputs.duracao || '10m' }}
+    steps:
+      - uses: actions/checkout@v7
+      # k6 2.3.0, conferido pelo SHA-256 publicado na versão.
+      - name: Instalar o k6
+        run: |
+          curl -sSfL -o k6.tar.gz https://github.com/grafana/k6/releases/download/v2.3.0/k6-v2.3.0-linux-amd64.tar.gz
+          echo "39c3117b6af817592dcd0ce4242105c0a7af10948c2a425306f0be8f7a8a8ab1  k6.tar.gz" | sha256sum --check
+          tar -xzf k6.tar.gz --strip-components=1 k6-v2.3.0-linux-amd64/k6
+      - uses: pnpm/action-setup@v6
+        if: env.API_ALVO == ''
+      - uses: actions/setup-node@v7
+        if: env.API_ALVO == ''
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Subir a API com a massa de dois semestres
+        if: env.API_ALVO == ''
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm turbo run build --filter=@clinica/api...
+          pnpm db:migrate
+          cd apps/api
+          AMBIENTE_DE_TESTE=sim AMBIENTE_APLICACAO=desenvolvimento node dist/scripts/semear-carga.js
+          node dist/main &
+          for i in $(seq 1 30); do curl -sf http://localhost:3333/health && break; sleep 1; done
+      # O RNF47 pode rodar sozinho, para separar o tempo dos indicadores do efeito
+      # da carga anterior. Isso não resolve a lentidão: sozinho, o RNF47 também
+      # falhou (percentil 95 de 4,5 s e máximo de 16 s), e a causa está sendo
+      # investigada na VPS.
+      - name: Rodar a carga
+        if: ${{ !inputs.somente_rnf47 }}
+        run: |
+          mkdir -p relatorio-testes
+          ./k6 run --quiet \
+            -e API="${API_ALVO:-http://localhost:3333}" \
+            -e DURACAO="$DURACAO" \
+            -e RELATORIO=relatorio-testes/carga.json \
+            -e RESUMO=relatorio-testes/carga.md \
+            scripts/carga/rnf12-rnf21.js
+      # Roda mesmo se a carga anterior falhar, para o resultado de cada RNF sair.
+      - name: Rodar a carga dos indicadores (RNF47)
+        if: success() || failure()
+        run: |
+          # A pasta é criada também aqui, para quando a carga anterior é pulada.
+          mkdir -p relatorio-testes
+          ./k6 run --quiet \
+            -e API="${API_ALVO:-http://localhost:3333}" \
+            -e RELATORIO=relatorio-testes/carga-rnf47.json \
+            -e RESUMO=relatorio-testes/carga-rnf47.md \
+            scripts/carga/rnf47.js
+      - name: Resumo
+        if: success() || failure()
+        run: |
+          cat relatorio-testes/carga.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat relatorio-testes/carga-rnf47.md >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$SOMENTE_RNF47" = "true" ]; then
+            echo "Execução só do RNF47: diagnóstico, sem contar como evidência do D4.5." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$EVIDENCIA" != "true" ]; then
+            echo "Execução no runner: alerta antecipado, sem contar como evidência do D4.5." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Só a execução contra a homologação vira evidência do D4.5. O Feature Status usa
+      # o artefato rnfs-carga mais novo da development: por isso, ele só é publicado
+      # quando o cenário de referência passou (RNF12 e RNF21 verificados). Uma carga
+      # que falha não substitui a evidência anterior; o RNF47 entra junto quando passa.
+      - name: Relatório de RNFs da homologação
+        id: relatorio
+        if: (success() || failure()) && env.EVIDENCIA == 'true'
+        run: |
+          node .github/scripts/feature-status/coletar-rnfs.cjs relatorio-testes rnfs-verificados.json
+          node -e '
+            const { testes } = require("./rnfs-verificados.json");
+            const ok = ["RNF12", "RNF21"].every((r) => testes.some((t) => t.rnfs.includes(r)));
+            console.log(`publicar=${ok}`);
+          ' >> "$GITHUB_OUTPUT"
+          if ! grep -q "publicar=true" "$GITHUB_OUTPUT"; then
+            echo "O cenário de referência não passou: o rnfs-carga não é publicado, e a evidência anterior continua valendo." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: (success() || failure()) && env.EVIDENCIA == 'true' && steps.relatorio.outputs.publicar == 'true'
+        with:
+          name: rnfs-carga
+          path: rnfs-verificados.json

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ContribuicaoNoAgendamento } from "./contribuicao";
 import type { Canal } from "./dominio-ciclo-3";
 
 // Agendamento de sessão (RF10). Início e término chegam como data/hora ISO com o
@@ -15,6 +16,8 @@ export type Agendamento = z.infer<typeof agendamentoSchema>;
 // Busca de pacientes na tela de agendamento (RF10).
 export const buscaPacientesSchema = z.object({
   busca: z.string().trim().optional(),
+  // Caso já escolhido em outra tela (o "Agendar sessão" da ficha do paciente).
+  casoId: z.uuid().optional(),
 });
 export type BuscaPacientes = z.infer<typeof buscaPacientesSchema>;
 
@@ -31,6 +34,8 @@ export type PacienteAgendavel = {
   casoId: string;
   nome: string;
   estagiario: { id: string; nome: string } | null;
+  // Contribuição social do ciclo (RF43), só para quem tem estagiário vinculado.
+  contribuicao: ContribuicaoNoAgendamento | null;
 };
 
 // Bloco ocupado na agenda do estagiário: sessão mais o intervalo para anotações.
@@ -51,6 +56,7 @@ export type ResultadoAgendamento = {
   canal: Canal;
   // Canal e-mail: o link sai na hora; false quando o envio falhou.
   linkEnviadoPorEmail: boolean;
+  comunicacaoSuspensa?: boolean;
   // Canal WhatsApp ou ligação: a secretaria envia a mensagem pronta (DF24).
   whatsapp: { celular: string; mensagem: string; url: string } | null;
 };

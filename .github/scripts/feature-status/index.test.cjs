@@ -55,6 +55,8 @@ let comentarios;
 let arquivos;
 let item;
 let avisos;
+// Permissão de cada pessoa no repositório (quem não está aqui não tem acesso).
+let permissoes;
 
 const github = {
   rest: {
@@ -83,6 +85,18 @@ const github = {
       listForRepo: () => {},
     },
     pulls: { listFiles: () => {} },
+    repos: {
+      getCollaboratorPermissionLevel: async ({ username }) => {
+        const role_name = permissoes[username];
+        if (!role_name) throw new Error("não é colaborador");
+        return {
+          data: {
+            role_name,
+            permission: role_name === "maintain" ? "write" : role_name,
+          },
+        };
+      },
+    },
   },
   paginate: async (metodo) => {
     if (metodo === github.rest.pulls.listFiles)
@@ -168,6 +182,7 @@ const comentario = (body, login, associacao = "MEMBER") => ({
 
 beforeEach(() => {
   process.env.TEM_TOKEN = "true";
+  permissoes = {};
   delete process.env.RELATORIO_RNFS;
   issue = {
     number: 88,
@@ -269,7 +284,7 @@ test("PR mesclada na development também marca o D4.3, citando a branch", async 
 });
 
 test("PR só de documentação não marca nada, mesmo citando a issue", async () => {
-  arquivos = ["documentacao/docs/unidade-2/requisitos/backlog.md"];
+  arquivos = ["documentacao/docs/requisitos/priorizacao-e-mvp.md"];
   item = { Status: "Em Design" };
   await rodar("pull_request", {
     action: "closed",
@@ -305,6 +320,67 @@ test("feature sem o DoR aprovado não tem o DoD atualizado pela PR", async () =>
   assert.match(avisos[0], /sem o DoR aprovado/);
 });
 
+// Descrição da #88 com o DoR completo, menos os itens do Líder (R8.1 e R8.3).
+const semItensDoLider = (corpo) =>
+  corpo
+    .replace("- [x] R8.1 ", "- [ ] R8.1 ")
+    .replace("- [x] R8.3 ", "- [ ] R8.3 ");
+
+test("PR de código aberta pelo Líder marca o R8.3, e a feature segue para a construção", async () => {
+  issue.body = issue.body.replace("- [x] R8.3 ", "- [ ] R8.3 ");
+  issue.assignees = [{ login: "jonatas" }];
+  item = { Status: "Planejado" };
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[x\] R8\.3 /);
+  assert.match(comentarios[0].body, /R8\.3 marcado: a PR #140/);
+  assert.match(comentarios[0].body, /@jonatas/);
+  assert.equal(item.Status, "Em Construção");
+});
+
+test("PR de código aberta pelo Líder não marca o R8.1, que vem antes do código", async () => {
+  issue.body = semItensDoLider(issue.body);
+  issue.assignees = [{ login: "jonatas" }];
+  item = { Status: "Planejado" };
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[ \] R8\.1 /);
+  assert.match(issue.body, /- \[x\] R8\.3 /);
+  assert.doesNotMatch(comentarios[0].body, /R8\.1/);
+  assert.equal(item.Status, "Planejado");
+});
+
+test("só o item do Líder que falta é marcado", async () => {
+  issue.body = issue.body.replace("- [x] R8.3 ", "- [ ] R8.3 ");
+  issue.assignees = [{ login: "jonatas" }];
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[x\] R8\.3 /);
+  assert.match(comentarios[0].body, /^.*\n\nR8\.3 marcado: a PR #140/);
+});
+
+test("PR de quem não é o Líder não marca os itens do Líder", async () => {
+  issue.body = semItensDoLider(issue.body);
+  issue.assignees = [{ login: "maria" }];
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[ \] R8\.1 /);
+  assert.match(issue.body, /- \[ \] R8\.3 /);
+  assert.equal(comentarios.length, 0);
+  assert.match(avisos[0], /sem o DoR aprovado/);
+});
+
+test("PR só de documentação do Líder não marca os itens do Líder", async () => {
+  arquivos = ["documentacao/docs/construcao/projeto-features.md"];
+  issue.body = semItensDoLider(issue.body);
+  issue.assignees = [{ login: "jonatas" }];
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.match(issue.body, /- \[ \] R8\.1 /);
+  assert.equal(comentarios.length, 0);
+});
+
+test("com os itens do Líder já marcados, a PR não comenta de novo", async () => {
+  issue.assignees = [{ login: "jonatas" }];
+  await rodar("pull_request", { action: "opened", pull_request: pr() });
+  assert.equal(comentarios.length, 0);
+});
+
 test("aprovação de outro integrante marca o D3.1", async () => {
   item = { Status: "Em Construção" };
   await rodar("pull_request_review", {
@@ -330,6 +406,45 @@ test("aprovação de quem não é da equipe não marca o D3.1", async () => {
     pull_request: pr(),
   });
   assert.doesNotMatch(issue.body, /- \[x\] D3\.1/);
+});
+
+test("aprovação de membro com a participação privada (CONTRIBUTOR no evento) marca o D3.1 pela permissão no repositório", async () => {
+  permissoes = { nicolas: "write" };
+  item = { Status: "Em Construção" };
+  await rodar("pull_request_review", {
+    review: {
+      state: "approved",
+      user: { login: "nicolas" },
+      author_association: "CONTRIBUTOR",
+      html_url: "https://r",
+    },
+    pull_request: pr(),
+  });
+  assert.match(issue.body, /- \[x\] D3\.1/);
+  assert.match(comentarios.at(-1).body, /aprovada por @nicolas/);
+});
+
+test("aprovação de quem só tem leitura no repositório não marca o D3.1", async () => {
+  permissoes = { visitante: "read" };
+  await rodar("pull_request_review", {
+    review: {
+      state: "approved",
+      user: { login: "visitante" },
+      author_association: "CONTRIBUTOR",
+      html_url: "https://r",
+    },
+    pull_request: pr(),
+  });
+  assert.doesNotMatch(issue.body, /- \[x\] D3\.1/);
+});
+
+test("comando de membro com a participação privada (CONTRIBUTOR no evento) também vale", async () => {
+  permissoes = { nicolas: "maintain" };
+  await rodar("issue_comment", {
+    issue,
+    comment: comentario("/demonstrada https://ata", "nicolas", "CONTRIBUTOR"),
+  });
+  assert.match(issue.body, /- \[x\] D5\.1/);
 });
 
 test("/de-acordo de quem registrou a inspeção é recusado; de outro integrante, marca o D1.8", async () => {
@@ -463,6 +578,32 @@ test("/rnf completa as evidências, marca o D4.5 e edita a mesma tabela", async 
     /\| RNF53 \| ✅ verificado \| \[registro de @gabriel\]/,
   );
   assert.match(issue.body, /- \[x\] D4\.5/);
+});
+
+test("/rnf de membro com a participação privada (CONTRIBUTOR na listagem) conta pela permissão no repositório", async () => {
+  integrada();
+  comRelatorio([
+    testeRnf("inscrição (RF1) › recusa o envio sem contato (RNF1)"),
+    testeRnf("inscrição (RF1) › grava a queixa cifrada (RNF51)"),
+    testeRnf(
+      "inscrição (RF1) › sem violações WCAG (RNF56, RNF57, RNF58)",
+      "e2e",
+    ),
+    testeRnf("inscrição (RF1) › com o VoiceOver (RNF56)", "leitor-de-tela"),
+  ]);
+  permissoes = { gabriel: "write", visitante: "read" };
+  comentarios.push(
+    comentario("/rnf RNF51 https://x/troca", "gabriel", "CONTRIBUTOR"),
+    // Quem só tem leitura continua sem contar.
+    comentario("/rnf RNF53 https://x/copia", "visitante", "CONTRIBUTOR"),
+  );
+  await rodar("workflow_run", { workflow_run: { conclusion: "success" } });
+  assert.match(
+    tabela()[0].body,
+    /\| RNF51 \| ✅ verificado \|.*\[registro de @gabriel\]/,
+  );
+  assert.match(tabela()[0].body, /\| RNF53 \| ⏳ sem evidência/);
+  assert.doesNotMatch(issue.body, /- \[x\] D4\.5/);
 });
 
 test("/rnf antes da integração fica registrado para a avaliação depois do D4.3", async () => {

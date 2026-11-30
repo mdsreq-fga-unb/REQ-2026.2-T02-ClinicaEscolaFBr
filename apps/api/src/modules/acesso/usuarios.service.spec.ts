@@ -150,7 +150,7 @@ describe('UsuariosService (RF53 e RF54)', () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it('ativa a conta com a senha guardada só como hash e não aceita o link de novo', async () => {
+  it('ativa a conta com a senha guardada só como hash e não aceita o link de novo (RF53, RNF49)', async () => {
     const { id } = await servico.cadastrar(
       { nome: 'Ana Costa', email: 'ana@fbr.edu.br', perfil: 'estagiario' },
       coordenacao,
@@ -176,7 +176,8 @@ describe('UsuariosService (RF53 e RF54)', () => {
     await expect(servico.conviteValido(token)).rejects.toMatchObject({
       status: 410,
     });
-  });
+    // Um hash e uma conferência com o bcrypt, que é lento no runner do CI.
+  }, 30_000);
 
   it('dois envios simultâneos do mesmo link: só o primeiro ativa a conta', async () => {
     const { id } = await servico.cadastrar(
@@ -196,7 +197,9 @@ describe('UsuariosService (RF53 e RF54)', () => {
     const vencedora =
       resultados[0].status === 'fulfilled' ? 'primeira1' : 'segunda22';
     await expect(conferirSenha(vencedora, ana.senhaHash!)).resolves.toBe(true);
-  });
+    // Dois hashes ao mesmo tempo e uma conferência com o bcrypt: no runner do
+    // CI, passam dos 5 segundos do limite padrão.
+  }, 30_000);
 
   it('a desativação feita durante a ativação prevalece', async () => {
     const { id } = await servico.cadastrar(
@@ -358,5 +361,56 @@ describe('UsuariosService (RF53 e RF54)', () => {
     expect(pendentes[0].conviteEnviadoEm).not.toBeNull();
     expect(await servico.listar({ busca: 'helena' })).toHaveLength(1);
     expect(await servico.listar({ perfil: 'supervisor' })).toHaveLength(0);
+  });
+
+  it('cria a primeira conta da coordenação de um ambiente novo, sem autor, e envia o convite (RF53)', async () => {
+    await db.delete(usuarios);
+    const resultado = await servico.cadastrarPrimeiraCoordenacao({
+      nome: 'Marta Souza',
+      email: 'marta@fbr.edu.br',
+    });
+    expect(resultado.conviteEnviado).toBe(true);
+    expect(emails).toHaveLength(1);
+    expect(emails[0].para).toBe('marta@fbr.edu.br');
+    expect(emails[0].html).toContain('Coordenação');
+    const [marta] = await db
+      .select()
+      .from(usuarios)
+      .where(eq(usuarios.id, resultado.id));
+    expect(marta).toMatchObject({
+      perfil: 'coordenacao',
+      situacao: 'pendente_ativacao',
+    });
+    const [registro] = await db
+      .select()
+      .from(auditoria)
+      .where(eq(auditoria.entidadeId, resultado.id));
+    expect(registro).toMatchObject({
+      usuarioId: null,
+      operacao: 'cadastrar_primeira_coordenacao',
+    });
+  });
+
+  it('a primeira conta da coordenação é recusada se o ambiente já tem uma (RF53)', async () => {
+    await expect(
+      servico.cadastrarPrimeiraCoordenacao({
+        nome: 'Marta Souza',
+        email: 'marta@fbr.edu.br',
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(emails).toEqual([]);
+  });
+
+  it('se o convite da primeira conta não sair, devolve o link para quem rodou o script (RF53)', async () => {
+    await db.delete(usuarios);
+    falharEmail = true;
+    const resultado = await servico.cadastrarPrimeiraCoordenacao({
+      nome: 'Marta Souza',
+      email: 'marta@fbr.edu.br',
+    });
+    expect(resultado).toMatchObject({ conviteEnviado: false });
+    expect(resultado.conviteEnviado === false && resultado.link).toMatch(
+      /^http:\/\/localhost:3000\/ativacao\/[\w-]+$/,
+    );
   });
 });

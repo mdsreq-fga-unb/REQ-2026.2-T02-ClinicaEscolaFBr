@@ -6,10 +6,14 @@ for (const pagina of [
   "/inscricao",
   "/painel",
   "/entrar",
+  "/consultar",
   "/agendar-sessao",
   "/triagem",
   "/distribuicao",
   "/meus-casos",
+  "/agenda",
+  "/confirmacao/token-que-nao-existe",
+  "/pagina-inexistente",
 ]) {
   test(`sem violações WCAG AA em ${pagina}`, async ({ page }) => {
     await page.goto(pagina);

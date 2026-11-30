@@ -14,35 +14,52 @@ import {
   count,
   desc,
   eq,
+  ilike,
   inArray,
+  isNotNull,
+  isNull,
   ne,
+  notInArray,
+  sql,
+  type SQL,
 } from 'drizzle-orm';
 import {
   atribuicoesSupervisor,
   casos,
   decisoesPrioridade,
+  desligamentosPorFaltas,
   inscricoes,
   prontuarios,
+  revogacoesConsentimento,
   usuarios,
   vinculosEstagiario,
   type Db,
 } from '@clinica/database';
 import {
-  CORES,
+  TAMANHO_PAGINA_PACIENTES,
+  type BuscaListaPacientes,
   type CasoAguardando,
   type CasoDoSupervisor,
   type CasoJaDistribuido,
   type Cor,
   type EstagiarioDisponivel,
+  type ListaDePacientes,
+  type ResponsaveisDoCaso,
   type ResultadoDistribuicao,
   type ResultadoVinculo,
+  type SituacaoCaso,
   type SupervisorDisponivel,
 } from '@clinica/shared';
 import type { UsuarioAutenticado } from '../../auth/usuario-autenticado';
 import { AuditoriaService } from '../../auditoria/auditoria.service';
+import { escaparLike } from '../../common/busca';
 import { decifrar } from '../../common/criptografia';
 import { DB } from '../../database/database.module';
 import { ParametrosService } from '../../parametros/parametros.service';
+import { FilaService } from '../fila/fila.service';
+import { ContribuicaoPendenteService } from '../administrativo/contribuicao-pendente.service';
+import { DesligamentosService } from '../assiduidade/desligamentos.service';
+import { casosComContribuicaoPendente } from '../../common/contribuicao-pendente';
 
 const estagiario = aliasedTable(usuarios, 'estagiario');
 const supervisor = aliasedTable(usuarios, 'supervisor');
@@ -63,6 +80,9 @@ export class CasosService {
     private readonly auditoria: AuditoriaService,
     private readonly parametros: ParametrosService,
     private readonly config: ConfigService,
+    private readonly desligamentos: DesligamentosService,
+    private readonly fila: FilaService,
+    private readonly contribuicaoPendente: ContribuicaoPendenteService,
   ) {}
 
   // Prioridade clínica vigente de cada inscrição: a decisão mais recente (RNF5).
@@ -90,57 +110,24 @@ export class CasosService {
     return vigentes;
   }
 
-  // RF18: casos triados sem supervisor, por prioridade clínica e, na mesma
-  // prioridade, da inscrição mais antiga para a mais recente. Sem a queixa.
+  // RF18 usa a mesma ordem do RF7, restringindo aos casos sem supervisor.
   async aguardandoDistribuicao(): Promise<CasoAguardando[]> {
-    const linhas = await this.db
-      .select({
-        casoId: casos.id,
-        inscricaoId: inscricoes.id,
-        numero: inscricoes.numero,
-        nome: inscricoes.nomeCompleto,
-        dataInscricao: inscricoes.criadaEm,
-      })
-      .from(casos)
-      .innerJoin(inscricoes, eq(inscricoes.id, casos.inscricaoId))
-      .where(eq(casos.situacao, 'aguardando_distribuicao'));
-    const semSupervisor = await this.semAtribuicao(linhas.map((l) => l.casoId));
-    // Só casos triados: a prioridade clínica confirmada é o que os torna casos (RF6).
-    const cores = await this.prioridades(linhas.map((l) => l.inscricaoId));
-    return linhas
-      .filter((l) => semSupervisor.has(l.casoId) && cores.has(l.inscricaoId))
-      .map((l) => ({
-        casoId: l.casoId,
-        numero: l.numero,
-        nome: l.nome,
-        prioridade: cores.get(l.inscricaoId)!,
-        dataInscricao: l.dataInscricao.toISOString(),
-      }))
-      .sort(
-        (a, b) =>
-          CORES.indexOf(a.prioridade) - CORES.indexOf(b.prioridade) ||
-          a.dataInscricao.localeCompare(b.dataInscricao) ||
-          a.numero.localeCompare(b.numero),
-      );
+    return (await this.fila.ordenada())
+      .filter(
+        (i) => i.situacao === 'aguardando_distribuicao' && !i.supervisorId,
+      )
+      .map(({ casoId, numero, nome, prioridade, dataInscricao }) => ({
+        casoId,
+        numero,
+        nome,
+        prioridade,
+        dataInscricao,
+      }));
   }
 
-  // Casos, entre os informados, sem atribuição de supervisor vigente.
-  private async semAtribuicao(casoIds: string[]) {
-    if (casoIds.length === 0) return new Set<string>();
-    const comSupervisor = await this.db
-      .select({ casoId: atribuicoesSupervisor.casoId })
-      .from(atribuicoesSupervisor)
-      .where(
-        and(
-          inArray(atribuicoesSupervisor.casoId, casoIds),
-          eq(atribuicoesSupervisor.vigente, true),
-        ),
-      );
-    const ocupados = new Set(comSupervisor.map((c) => c.casoId));
-    return new Set(casoIds.filter((id) => !ocupados.has(id)));
-  }
-
-  // Casos ativos de um supervisor: atribuição vigente e caso não encerrado.
+  // Casos ativos de um supervisor: atribuição vigente e caso em andamento. O caso
+  // desligado por faltas não está em atendimento e não conta no limite (DF17); o
+  // que aguarda vaga conta, porque volta ao atendimento (RF38).
   private async casosAtivos(tx: Pick<Db, 'select'>, supervisorId?: string) {
     return tx
       .select({
@@ -152,7 +139,11 @@ export class CasosService {
       .where(
         and(
           eq(atribuicoesSupervisor.vigente, true),
-          ne(casos.situacao, 'encerrado'),
+          notInArray(casos.situacao, [
+            'encerrado',
+            'desligado_por_faltas',
+            'encerrado_por_alta',
+          ]),
           supervisorId
             ? eq(atribuicoesSupervisor.supervisorId, supervisorId)
             : undefined,
@@ -310,20 +301,39 @@ export class CasosService {
   }
 
   // RF21: casos sob a responsabilidade do supervisor, com o estagiário e o
-  // prontuário do ciclo, quando já existem.
+  // prontuário do ciclo, quando já existem. O caso desligado por faltas continua na
+  // lista, com a data em que o vínculo foi encerrado (RF37).
   async meusCasos(usuario: UsuarioAutenticado): Promise<CasoDoSupervisor[]> {
+    // RF23: o estagiário vê só os casos com vínculo vigente dele; o supervisor, os
+    // casos com atribuição vigente dele, que já incluem os dos seus estagiários (o
+    // filtro por estagiário é da tela). Os dois deixam de ver o caso ao perder o
+    // vínculo ou a atribuição (transferência, RF25; desligamento, RF37).
+    const doEstagiario = usuario.perfil === 'estagiario';
     const linhas = await this.db
       .select({
         casoId: casos.id,
         inscricaoId: inscricoes.id,
         numero: inscricoes.numero,
         nome: inscricoes.nomeCompleto,
+        situacao: casos.situacao,
+        ciclo: casos.cicloAtendimento,
+        consentimentoRevogadoEm: revogacoesConsentimento.registradaEm,
+        estagiarioId: vinculosEstagiario.estagiarioId,
         estagiario: estagiario.nome,
+        supervisor: supervisor.nome,
         prontuarioId: prontuarios.id,
       })
       .from(atribuicoesSupervisor)
       .innerJoin(casos, eq(casos.id, atribuicoesSupervisor.casoId))
       .innerJoin(inscricoes, eq(inscricoes.id, casos.inscricaoId))
+      .leftJoin(
+        revogacoesConsentimento,
+        eq(revogacoesConsentimento.inscricaoId, inscricoes.id),
+      )
+      .leftJoin(
+        supervisor,
+        eq(supervisor.id, atribuicoesSupervisor.supervisorId),
+      )
       .leftJoin(
         vinculosEstagiario,
         and(
@@ -341,21 +351,91 @@ export class CasosService {
       )
       .where(
         and(
-          eq(atribuicoesSupervisor.supervisorId, usuario.id),
           eq(atribuicoesSupervisor.vigente, true),
           ne(casos.situacao, 'encerrado'),
+          doEstagiario
+            ? eq(vinculosEstagiario.estagiarioId, usuario.id)
+            : eq(atribuicoesSupervisor.supervisorId, usuario.id),
         ),
       )
       .orderBy(asc(inscricoes.criadaEm));
     const cores = await this.prioridades(linhas.map((l) => l.inscricaoId));
-    return linhas.map((l) => ({
-      casoId: l.casoId,
-      numero: l.numero,
-      nome: l.nome,
-      prioridade: cores.get(l.inscricaoId) ?? null,
-      estagiario: l.estagiario,
-      prontuarioId: l.prontuarioId,
-    }));
+    const desligados = linhas.filter(
+      (l) => l.situacao === 'desligado_por_faltas',
+    );
+    const idsDesligados = desligados.map((l) => l.casoId);
+    const decisoes = idsDesligados.length
+      ? await this.db
+          .select({
+            casoId: desligamentosPorFaltas.casoId,
+            decididoEm: desligamentosPorFaltas.decididoEm,
+          })
+          .from(desligamentosPorFaltas)
+          .where(
+            and(
+              inArray(desligamentosPorFaltas.casoId, idsDesligados),
+              isNull(desligamentosPorFaltas.revertidoEm),
+            ),
+          )
+      : [];
+    // O estagiário do último vínculo de cada caso desligado (RF37).
+    const anteriores = idsDesligados.length
+      ? await this.db
+          .selectDistinctOn([vinculosEstagiario.casoId], {
+            casoId: vinculosEstagiario.casoId,
+            id: estagiario.id,
+            nome: estagiario.nome,
+          })
+          .from(vinculosEstagiario)
+          .innerJoin(
+            estagiario,
+            eq(estagiario.id, vinculosEstagiario.estagiarioId),
+          )
+          .where(inArray(vinculosEstagiario.casoId, idsDesligados))
+          .orderBy(
+            vinculosEstagiario.casoId,
+            desc(vinculosEstagiario.vinculadoEm),
+          )
+      : [];
+    // A situação da contribuição vai só para o estagiário, nos casos em
+    // atendimento, sem a forma nem o valor (RF42).
+    const emAtendimento = linhas
+      .filter((l) => l.situacao === 'em_atendimento')
+      .map((l) => l.casoId);
+    const pendentes = doEstagiario
+      ? await casosComContribuicaoPendente(this.db, emAtendimento)
+      : null;
+    return linhas.map((l) => {
+      const decisao = decisoes.find((d) => d.casoId === l.casoId);
+      const anterior = decisao
+        ? anteriores.find((a) => a.casoId === l.casoId)
+        : undefined;
+      return {
+        casoId: l.casoId,
+        numero: l.numero,
+        nome: l.nome,
+        prioridade: cores.get(l.inscricaoId) ?? null,
+        estagiario: l.estagiario,
+        estagiarioId: l.estagiarioId,
+        estagiarioAnterior: anterior?.nome ?? null,
+        estagiarioAnteriorId: anterior?.id ?? null,
+        supervisor: l.supervisor,
+        prontuarioId: l.prontuarioId,
+        situacao: l.situacao,
+        vinculoEncerradoEm: decisao?.decididoEm.toISOString() ?? null,
+        ...(pendentes && {
+          contribuicao:
+            l.situacao === 'em_atendimento'
+              ? pendentes.has(l.casoId)
+                ? ('pendente' as const)
+                : ('efetivada' as const)
+              : null,
+        }),
+        ...(l.consentimentoRevogadoEm
+          ? { consentimentoRevogadoEm: l.consentimentoRevogadoEm.toISOString() }
+          : {}),
+      };
+    });
   }
 
   // RF21: só estagiários com conta ativa (RF54 retira os desativados), com os
@@ -438,6 +518,19 @@ export class CasosService {
         if (caso.situacao === 'encerrado') {
           throw new ConflictException('Este caso está encerrado.');
         }
+        // A alta só se desfaz pela reabertura da coordenação (RF68).
+        if (caso.situacao === 'encerrado_por_alta') {
+          throw new ConflictException(
+            'Caso encerrado por alta: só a coordenação reabre o caso.',
+          );
+        }
+        // Um vínculo novo devolveria o caso desligado ao atendimento sem registrar a
+        // reversão (RF38). O caso que aguarda vaga já foi revertido e aceita.
+        if (caso.situacao === 'desligado_por_faltas') {
+          throw new ConflictException(
+            'Caso desligado por faltas: só a coordenação reverte o desligamento.',
+          );
+        }
 
         const [atual] = await tx
           .select({ id: vinculosEstagiario.id })
@@ -454,6 +547,11 @@ export class CasosService {
           );
         }
 
+        // A linha do estagiário fica bloqueada até o fim, para que uma desativação
+        // simultânea não deixe o caso com uma conta desativada (RF21, RF54): o
+        // vínculo que chega durante a desativação relê a conta e é recusado. A
+        // desativação que começa depois do vínculo espera ele terminar e segue;
+        // trocar o estagiário de um caso já vinculado é a transferência (RF25).
         const [escolhido] = await tx
           .select({ id: usuarios.id, nome: usuarios.nome })
           .from(usuarios)
@@ -463,7 +561,8 @@ export class CasosService {
               eq(usuarios.perfil, 'estagiario'),
               eq(usuarios.situacao, 'ativo'),
             ),
-          );
+          )
+          .for('update');
         if (!escolhido) {
           throw new UnprocessableEntityException(
             'Estagiário com conta ativa não encontrado.',
@@ -474,6 +573,12 @@ export class CasosService {
           .insert(vinculosEstagiario)
           .values({ casoId, estagiarioId, vinculadoPor: autor.id })
           .returning();
+        // O paciente novo ocupa a vaga liberada por um desligamento (RF37).
+        const vagaOcupada = await this.desligamentos.ocuparVaga(
+          tx,
+          estagiarioId,
+          vinculo.id,
+        );
 
         // Um prontuário por caso e ciclo (RF66): se ele já existe no ciclo, o
         // vínculo passa a usá-lo, sem criar outro.
@@ -517,6 +622,7 @@ export class CasosService {
               situacao: 'em_atendimento',
               prontuarioId,
               prontuarioCriado: Boolean(criado),
+              vagaOcupada,
             },
           },
           tx,
@@ -537,5 +643,185 @@ export class CasosService {
       }
       throw erro;
     }
+  }
+
+  // Responsáveis vigentes de cada caso: o supervisor da atribuição vigente e o
+  // estagiário do vínculo vigente (RF22). Sem dado clínico (RNF17).
+  private consultaDeResponsaveis<
+    Extra extends Record<string, SQL.Aliased | SQL> = Record<never, never>,
+  >(extra?: Extra) {
+    return this.db
+      .select({
+        ...(extra ?? ({} as Extra)),
+        casoId: casos.id,
+        situacao: casos.situacao,
+        numero: inscricoes.numero,
+        nome: inscricoes.nomeCompleto,
+        supervisorId: atribuicoesSupervisor.supervisorId,
+        supervisor: supervisor.nome,
+        estagiarioId: vinculosEstagiario.estagiarioId,
+        estagiario: estagiario.nome,
+      })
+      .from(casos)
+      .innerJoin(inscricoes, eq(inscricoes.id, casos.inscricaoId))
+      .leftJoin(
+        atribuicoesSupervisor,
+        and(
+          eq(atribuicoesSupervisor.casoId, casos.id),
+          eq(atribuicoesSupervisor.vigente, true),
+        ),
+      )
+      .leftJoin(
+        supervisor,
+        eq(supervisor.id, atribuicoesSupervisor.supervisorId),
+      )
+      .leftJoin(
+        vinculosEstagiario,
+        and(
+          eq(vinculosEstagiario.casoId, casos.id),
+          eq(vinculosEstagiario.vigente, true),
+        ),
+      )
+      .leftJoin(estagiario, eq(estagiario.id, vinculosEstagiario.estagiarioId));
+  }
+
+  // Nome, número só para quem pode vê-lo, responsáveis e situação (RNF17).
+  private paraResposta(
+    l: {
+      casoId: string;
+      nome: string;
+      numero: string;
+      situacao: SituacaoCaso;
+      supervisor: string | null;
+      estagiario: string | null;
+    },
+    usuario: UsuarioAutenticado,
+  ): ResponsaveisDoCaso {
+    return {
+      casoId: l.casoId,
+      nome: l.nome,
+      ...(usuario.perfil === 'secretaria' ? {} : { numero: l.numero }),
+      situacao: l.situacao,
+      supervisor: l.supervisor ?? null,
+      estagiario: l.estagiario ?? null,
+    };
+  }
+
+  // RF22: lista de Pacientes da secretaria e da coordenação, com os responsáveis
+  // de cada caso, em páginas de TAMANHO_PAGINA_PACIENTES (RNF21). Cada filtro é
+  // uma coluna da tabela. O número da inscrição vem e filtra só para a
+  // coordenação (RNF17).
+  async listaDePacientes(
+    filtro: BuscaListaPacientes,
+    usuario: UsuarioAutenticado,
+  ): Promise<ListaDePacientes> {
+    const trecho = (texto: string) => `%${escaparLike(texto)}%`;
+    const encerrado = inArray(casos.situacao, [
+      'encerrado',
+      'encerrado_por_alta',
+      'desligado_por_faltas',
+    ]);
+    const naoEncerrado = notInArray(casos.situacao, [
+      'encerrado',
+      'encerrado_por_alta',
+      'desligado_por_faltas',
+    ]);
+    const porSituacao: Record<string, SQL | undefined> = {
+      encerrado,
+      pendente: and(naoEncerrado, isNull(atribuicoesSupervisor.supervisorId)),
+      distribuido: and(
+        naoEncerrado,
+        isNotNull(atribuicoesSupervisor.supervisorId),
+        isNotNull(vinculosEstagiario.estagiarioId),
+      ),
+      aguardando_estagiario: and(
+        naoEncerrado,
+        isNotNull(atribuicoesSupervisor.supervisorId),
+        isNull(vinculosEstagiario.estagiarioId),
+      ),
+    };
+    const condicao = and(
+      filtro.busca
+        ? ilike(inscricoes.nomeCompleto, trecho(filtro.busca))
+        : undefined,
+      filtro.estagiario
+        ? ilike(estagiario.nome, trecho(filtro.estagiario))
+        : undefined,
+      filtro.supervisor
+        ? ilike(supervisor.nome, trecho(filtro.supervisor))
+        : undefined,
+      filtro.numero && usuario.perfil === 'coordenacao'
+        ? ilike(inscricoes.numero, trecho(filtro.numero))
+        : undefined,
+      filtro.situacao ? porSituacao[filtro.situacao] : undefined,
+    );
+    const linhas = await this.consultaDeResponsaveis({
+      total: sql<number>`count(*) over ()`.mapWith(Number),
+    })
+      .where(condicao)
+      .orderBy(asc(inscricoes.nomeCompleto), asc(casos.id))
+      .limit(TAMANHO_PAGINA_PACIENTES)
+      .offset((filtro.pagina - 1) * TAMANHO_PAGINA_PACIENTES);
+    // Página além da última: o total vem de uma contagem à parte.
+    const total =
+      linhas[0]?.total ??
+      (filtro.pagina > 1
+        ? ((
+            await this.consultaDeResponsaveis({
+              total: sql<number>`count(*) over ()`.mapWith(Number),
+            })
+              .where(condicao)
+              .limit(1)
+          )[0]?.total ?? 0)
+        : 0);
+    return {
+      pacientes: linhas.map((l) => this.paraResposta(l, usuario)),
+      total,
+      pagina: filtro.pagina,
+      tamanhoPagina: TAMANHO_PAGINA_PACIENTES,
+    };
+  }
+
+  // RF22: secretaria e coordenação consultam qualquer caso; o estagiário e o
+  // supervisor, só os que têm vínculo ou atribuição vigente nele. Para quem não
+  // tem acesso, o caso inexistente responde como o negado, sem revelar o que
+  // existe (RNF25).
+  async responsaveis(
+    casoId: string,
+    usuario: UsuarioAutenticado,
+  ): Promise<ResponsaveisDoCaso> {
+    const [linha] = await this.consultaDeResponsaveis().where(
+      eq(casos.id, casoId),
+    );
+    const amplo =
+      usuario.perfil === 'secretaria' || usuario.perfil === 'coordenacao';
+    if (!linha && amplo) throw new NotFoundException('Caso não encontrado.');
+    const permitido =
+      amplo ||
+      (!!linha &&
+        ((usuario.perfil === 'estagiario' &&
+          linha.estagiarioId === usuario.id) ||
+          (usuario.perfil === 'supervisor' &&
+            linha.supervisorId === usuario.id)));
+    if (!permitido) {
+      // A tentativa fica registrada, como no acesso negado ao prontuário (RNF52):
+      // é o que a tela de acesso negado da prancha 4-1 informa.
+      await this.auditoria.registrar({
+        usuarioId: usuario.id,
+        operacao: 'consultar_responsaveis_negada',
+        entidade: 'casos',
+        entidadeId: casoId,
+      });
+      throw new ForbiddenException('Você não tem acesso a este caso.');
+    }
+    // Prazo da contribuição vencido (RF43): o aviso aparece para todos os
+    // perfis com acesso ao caso; só a secretaria e a coordenação confirmam.
+    return {
+      ...this.paraResposta(linha, usuario),
+      prazoContribuicaoVencido:
+        linha.situacao === 'em_atendimento'
+          ? await this.contribuicaoPendente.vencimento(casoId)
+          : null,
+    };
   }
 }

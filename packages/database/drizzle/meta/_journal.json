@@ -29,6 +29,209 @@
       "when": 1793126400000,
       "tag": "0003_rf_integracao_clinica",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793230601682,
+      "tag": "0004_entradas_em_curso",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793474771942,
+      "tag": "0005_ficha_de_identificacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793493506560,
+      "tag": "0006_contrato_da_clinica",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793991869138,
+      "tag": "0007_faltas_do_paciente",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794057872805,
+      "tag": "0008_desligamento_por_faltas",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794101942737,
+      "tag": "0009_confirmacao_de_presenca",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794102366296,
+      "tag": "0010_cancelamento_de_sessao",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794158280965,
+      "tag": "0011_verificacao_de_identidade",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794250868423,
+      "tag": "0012_entrada_na_fila",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794356289901,
+      "tag": "0013_transferencia_de_caso",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794412329099,
+      "tag": "0014_fichas_anamnese_e_evolucao",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1794502353415,
+      "tag": "0015_consentimento_versionado",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794663079347,
+      "tag": "0016_indicadores_operacionais",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794796105720,
+      "tag": "0017_contribuicao_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794853680993,
+      "tag": "0018_correcao_de_evolucao",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794855635315,
+      "tag": "0019_rf56_indices_acessos",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794882678471,
+      "tag": "0020_aviso_ausencia_estagiario",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794883383302,
+      "tag": "0021_rg_opcional",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795269382182,
+      "tag": "0022_rf65_revogacao_consentimento",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795638904658,
+      "tag": "0023_declaracao_comparecimento",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795638964658,
+      "tag": "0024_relatorio_final",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795639024658,
+      "tag": "0025_autor_do_rascunho",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795663219575,
+      "tag": "0026_reclassificacao_falta",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795663298757,
+      "tag": "0027_sinalizacao_reprovacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795663385864,
+      "tag": "0028_decisao_reprovacao",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795664297329,
+      "tag": "0029_complemento_de_evolucao",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795664696149,
+      "tag": "0030_validacao_de_evolucao",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795665615024,
+      "tag": "0031_alta",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795665732805,
+      "tag": "0032_perda_vaga_contribuicao",
+      "breakpoints": true
     }
   ]
 }

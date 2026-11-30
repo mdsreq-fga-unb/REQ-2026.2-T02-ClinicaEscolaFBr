@@ -10,6 +10,9 @@ const P = require("./projeto.cjs");
 const R = require("./rnfs.cjs");
 
 const MEMBROS = ["OWNER", "MEMBER", "COLLABORATOR"];
+// Permissões no repositório de quem é da equipe, conferidas quando a associação do
+// evento não basta.
+const PERMISSOES_DA_EQUIPE = ["admin", "maintain", "write"];
 const BRANCHES_DE_INTEGRACAO = ["development", "main"];
 const { ehFeature } = L;
 
@@ -39,6 +42,35 @@ module.exports = async ({ github, api = github, context, core }) => {
   let projeto;
   const obterProjeto = async () =>
     (projeto ??= await P.carregarProjeto(github));
+
+  // Integrante da equipe. No evento de review, o GitHub manda a associação de quem é
+  // membro da organização com a participação privada como CONTRIBUTOR (foi o que
+  // aconteceu na aprovação da #212, e o D3.1 não foi marcado). Nesse caso, vale a
+  // permissão da pessoa no repositório.
+  // A permissão de cada login é consultada uma vez por execução: uma issue com
+  // vários /rnf da mesma pessoa não repete a chamada à API.
+  const permissaoDaEquipe = new Map();
+  const daEquipe = async (associacao, login) => {
+    if (MEMBROS.includes(associacao)) return true;
+    if (!permissaoDaEquipe.has(login)) {
+      permissaoDaEquipe.set(
+        login,
+        github.rest.repos
+          .getCollaboratorPermissionLevel({ owner, repo, username: login })
+          .then(({ data }) =>
+            [data.role_name, data.permission].some((p) =>
+              PERMISSOES_DA_EQUIPE.includes(p),
+            ),
+          )
+          .catch(() => false),
+      );
+    }
+    return permissaoDaEquipe.get(login);
+  };
+  const ignorar = (login, associacao, motivo) =>
+    core.info(
+      `@${login} (${associacao}) não tem permissão de escrita no repositório: ${motivo} ignorado.`,
+    );
 
   const buscarIssue = async (numero) =>
     (await api.rest.issues.get({ owner, repo, issue_number: numero })).data;
@@ -124,11 +156,20 @@ module.exports = async ({ github, api = github, context, core }) => {
       issue_number: issue.number,
       per_page: 100,
     });
+    // Na listagem de comentários, quem é membro da organização com a participação
+    // privada também chega como CONTRIBUTOR, e o /rnf dele ficava de fora. Vale a
+    // mesma regra dos comandos: a permissão da pessoa no repositório.
+    const daEquipeNoRnf = [];
+    for (const c of comentarios) {
+      if (!R.lerComandoRnf(c.body)) continue;
+      if (await daEquipe(c.author_association, c.user?.login))
+        daEquipeNoRnf.push({ ...c, author_association: "MEMBER" });
+    }
     const linhas = R.avaliarRnfs({
       rnfs,
       rfs: R.rfsDaFeature(issue.title, corpo),
       testes: relatorio.testes,
-      registros: R.registrosManuais(comentarios, MEMBROS),
+      registros: R.registrosManuais(daEquipeNoRnf, MEMBROS),
     });
     const texto = R.comentarioRnfs(linhas, process.env.EXECUCAO_RNFS);
     const anterior = comentarios.find((c) =>
@@ -163,8 +204,8 @@ module.exports = async ({ github, api = github, context, core }) => {
     ).filter(ehFeature);
 
   // Issues de feature que uma PR declara implementar. Só PRs que mexem no código
-  // contam, e só features com o DoR aprovado: sem DoR, o DoD não é avaliado.
-  const featuresDaPr = async (pr) => {
+  // contam.
+  const featuresCitadas = async (pr) => {
     const arquivos = await github.paginate(github.rest.pulls.listFiles, {
       owner,
       repo,
@@ -176,17 +217,45 @@ module.exports = async ({ github, api = github, context, core }) => {
     for (const numero of L.issuesCitadas(pr.title, pr.body)) {
       try {
         const issue = await buscarIssue(numero);
-        if (!ehFeature(issue)) continue;
-        if (L.dorAprovado(issue.body)) issues.push(issue);
-        else
-          core.warning(
-            `#${issue.number} citada na PR #${pr.number}, mas sem o DoR aprovado: o DoD não foi atualizado.`,
-          );
+        if (ehFeature(issue)) issues.push(issue);
       } catch {
         // Número que não é issue deste repositório.
       }
     }
     return issues;
+  };
+
+  // Só as features com o DoR aprovado: sem DoR, o DoD não é avaliado.
+  const comDoRAprovado = (issues, pr) =>
+    issues.filter((issue) => {
+      if (L.dorAprovado(issue.body)) return true;
+      core.warning(
+        `#${issue.number} citada na PR #${pr.number}, mas sem o DoR aprovado: o DoD não foi atualizado.`,
+      );
+      return false;
+    });
+
+  const featuresDaPr = async (pr) =>
+    comDoRAprovado(await featuresCitadas(pr), pr);
+
+  // PR com o código da feature aberta pelo Líder: ele identificou as integrações e
+  // a massa de teste (R8.3). O R8.1 não é marcado aqui: ele é [B] e vem antes do
+  // código, e a verificação "DoR aprovado antes do código" o exige na abertura.
+  const marcarDoLider = async (issue, pr) => {
+    if (issue.state !== "open" || !L.ehLider(issue, pr.user?.login))
+      return issue;
+    const pendentes = L.lerChecklist(issue.body)
+      .filter((i) => L.ITENS_DO_LIDER.includes(i.codigo) && !i.marcado)
+      .map((i) => i.codigo);
+    if (pendentes.length === 0) return issue;
+    const atualizada = await marcar(issue, pendentes);
+    await comentar(
+      issue.number,
+      `${pendentes.join(" e ")} marcado${pendentes.length > 1 ? "s" : ""}: a PR #${pr.number}, com o código da feature, foi aberta pelo Líder (@${pr.user.login}). Evidência: ${pr.html_url}.`,
+    );
+    // Com o DoR aprovado, o estado é alinhado junto com o DoD, logo depois.
+    if (!L.dorAprovado(atualizada.body)) await sincronizar(atualizada);
+    return atualizada;
   };
 
   if (evento === "issues") {
@@ -198,8 +267,10 @@ module.exports = async ({ github, api = github, context, core }) => {
     const issue = carga.issue;
     const rnf = R.lerComandoRnf(carga.comment.body);
     if (rnf && ehFeature(issue)) {
-      if (!MEMBROS.includes(carga.comment.author_association)) return;
       const autor = carga.comment.user.login;
+      const associacao = carga.comment.author_association;
+      if (!(await daEquipe(associacao, autor)))
+        return ignorar(autor, associacao, "o /rnf");
       if (rnf.rnfs.length === 0 || !rnf.link) {
         await comentar(
           issue.number,
@@ -223,7 +294,9 @@ module.exports = async ({ github, api = github, context, core }) => {
     const autor = carga.comment.user.login;
     const regra = L.COMANDOS[lido.comando];
 
-    if (!MEMBROS.includes(carga.comment.author_association)) return;
+    const associacao = carga.comment.author_association;
+    if (!(await daEquipe(associacao, autor)))
+      return ignorar(autor, associacao, `o /${lido.comando}`);
     if (regra.exigeLink && !lido.link) {
       await comentar(
         issue.number,
@@ -275,7 +348,10 @@ module.exports = async ({ github, api = github, context, core }) => {
       pr.merged &&
       BRANCHES_DE_INTEGRACAO.includes(pr.base.ref);
     if (carga.action === "closed" && !integrada) return;
-    for (const issue of await featuresDaPr(pr)) {
+    const citadas = [];
+    for (const issue of await featuresCitadas(pr))
+      citadas.push(await marcarDoLider(issue, pr));
+    for (const issue of comDoRAprovado(citadas, pr)) {
       if (integrada) {
         const atualizada = await marcar(issue, ["D4.3"]);
         await comentar(
@@ -295,7 +371,9 @@ module.exports = async ({ github, api = github, context, core }) => {
     const pr = carga.pull_request;
     const revisor = carga.review.user.login;
     if (revisor === pr.user.login) return;
-    if (!MEMBROS.includes(carga.review.author_association)) return;
+    const associacao = carga.review.author_association;
+    if (!(await daEquipe(associacao, revisor)))
+      return ignorar(revisor, associacao, "a aprovação");
     for (const issue of await featuresDaPr(pr)) {
       const atualizada = await marcar(issue, ["D3.1"]);
       if (atualizada !== issue) {

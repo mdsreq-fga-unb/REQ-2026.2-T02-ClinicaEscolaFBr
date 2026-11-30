@@ -84,12 +84,12 @@
           child.classList.add("req__label");
           var list = child.nextElementSibling;
           if (list && /^(UL|OL)$/.test(list.tagName)) list.classList.add("req__criteria");
-        } else if (/^Rastreabilidade:?$/.test(lead)) {
+        } else if (/^(Rastreabilidade|Prioridade|Entrega e situação):?$/.test(lead)) {
           child.classList.add("req__trace");
           first.classList.add("req__tag");
-        } else if (/^(Classificação|Rastreabilidade):/.test(body)) {
+        } else if (/^(Classificação|Rastreabilidade|Prioridade|Entrega e situação):/.test(body)) {
           child.classList.add("req__meta");
-          labelLines(child, /(^|\n)(Classificação|Rastreabilidade):/g);
+          labelLines(child, /(^|\n)(Classificação|Rastreabilidade|Prioridade|Entrega e situação):/g);
         }
       });
     });
@@ -481,7 +481,10 @@
   function openTargetDetails() {
     var id = decodeURIComponent(window.location.hash.slice(1));
     var target = id && document.getElementById(id);
-    if (target && target.tagName === "DETAILS") target.open = true;
+    // Abre também os blocos de fora (ex.: #historico-unidade-1, dentro do histórico de revisão).
+    for (var el = target; el; el = el.parentElement) {
+      if (el.tagName === "DETAILS") el.open = true;
+    }
   }
 
   window.addEventListener("hashchange", openTargetDetails);

@@ -879,6 +879,15 @@ body {
   overflow-x: auto;
 }
 
+/* Diagrama alto e com muito texto: no celular, ele mantém uma largura legível e
+   rola dentro da própria área, em vez de encolher a letra. */
+.md-typeset .diagrama-largo {
+  overflow-x: auto;
+}
+.md-typeset .diagrama-largo .mermaid {
+  min-width: 600px;
+}
+
 /* ==========================================================================
    5. Tabelas
    ========================================================================== */
@@ -1113,6 +1122,15 @@ body {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* Vídeo hospedado no próprio site: mantém a proporção da gravação dentro da moldura. */
+.video-container video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
 }
 
 /* ==========================================================================
@@ -2314,6 +2332,43 @@ html .md-footer-meta.md-typeset a:hover {
   color: var(--fbr-ink-muted);
 }
 
+/* Versões de cada unidade já entregue, recolhidas dentro do histórico de revisão */
+.md-typeset details.revision-history > details.revision-unit {
+  margin-block: 0.7rem;
+  border: 1px solid var(--fbr-line);
+  border-radius: var(--fbr-radius);
+  background: var(--fbr-surface);
+  box-shadow: none;
+  font-size: inherit;
+}
+
+.md-typeset details.revision-unit > summary {
+  padding: 0.6rem 2.4rem 0.6rem 0.9rem;
+  background: transparent;
+  color: var(--fbr-ink-strong);
+  font-weight: 600;
+}
+
+.md-typeset details.revision-unit > summary::before {
+  display: none;
+}
+
+.md-typeset details.revision-unit > summary:hover {
+  color: var(--fbr-link-hover);
+}
+
+.md-typeset details.revision-unit[open] > summary {
+  border-bottom: 1px solid var(--fbr-line);
+}
+
+.md-typeset details.revision-unit > :not(summary) {
+  margin-inline: 0.9rem;
+}
+
+.md-typeset details.revision-unit > p {
+  color: var(--fbr-ink-muted);
+}
+
 /* Cards "Conteúdo da unidade" nas páginas de início de cada unidade */
 .md-typeset .unit-cards > ul {
   display: grid;
@@ -2774,4 +2829,100 @@ details.req:target { outline: 2px solid var(--fbr-focus); outline-offset: 3px; }
     box-shadow: none;
     break-inside: avoid;
   }
+}
+
+/* Cartões da página "O MVP no sistema": uma feature por cartão */
+.md-typeset .sistema-cards > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+  gap: 0.8rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .sistema-cards > ul > li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--fbr-line);
+  border-radius: var(--fbr-radius-lg);
+  background: var(--fbr-surface);
+  box-shadow: var(--fbr-shadow-sm);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.md-typeset .sistema-cards > ul > li::before {
+  display: none;
+}
+
+.md-typeset .sistema-cards .sc-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.md-typeset .sistema-cards .sc-topo > a {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--fbr-req-rf-bg);
+  color: var(--fbr-req-rf-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.md-typeset .sistema-cards .sc-estado {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.md-typeset .sistema-cards .sc-estado--ok {
+  background: #e3f4ea;
+  color: #14532d;
+}
+
+.md-typeset .sistema-cards .sc-estado--andamento {
+  background: var(--fbr-req-rnf-bg);
+  color: var(--fbr-req-rnf-ink);
+}
+
+[data-md-color-scheme="slate"] .md-typeset .sistema-cards .sc-estado--ok {
+  background: rgba(74, 222, 128, 0.14);
+  color: #86efac;
+}
+
+.md-typeset .sistema-cards strong {
+  color: var(--fbr-ink-strong);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.md-typeset .sistema-cards .sc-linha {
+  display: block;
+  color: var(--fbr-ink);
+}
+
+.md-typeset .sistema-cards .sc-rotulo {
+  display: block;
+  color: var(--fbr-ink-subtle);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.md-typeset .sistema-cards .sc-issue {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--fbr-line);
+  color: var(--fbr-ink-muted);
 }

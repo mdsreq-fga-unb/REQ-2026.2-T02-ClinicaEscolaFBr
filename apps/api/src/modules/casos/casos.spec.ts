@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { and, eq } from 'drizzle-orm';
 import request from 'supertest';
 import {
+  acessosProntuario,
   atribuicoesSupervisor,
   auditoria,
   casos,
@@ -18,13 +19,14 @@ import {
 import type { Cor } from '@clinica/shared';
 import { AuditoriaModule } from '../../auditoria/auditoria.module';
 import type { UsuarioAutenticado } from '../../auth/usuario-autenticado';
-import { cifrar } from '../../common/criptografia';
+import { cifrar, decifrar } from '../../common/criptografia';
 import { DB } from '../../database/database.module';
 import { ParametrosModule } from '../../parametros/parametros.module';
 import {
   CHAVE_TESTE,
   criarBancoDeTeste,
 } from '../../test-utils/banco-de-teste';
+import { AcompanhamentoClinicoModule } from '../acompanhamento-clinico/acompanhamento-clinico.module';
 import { CasosModule } from './casos.module';
 
 // Distribuição de casos (CP5). O usuário da sessão (RF50) é simulado pelo
@@ -36,9 +38,12 @@ describe('Distribuição de casos (RF18, RF20 e RF21)', () => {
   let fechar: () => Promise<void>;
   const pessoas: Record<string, UsuarioAutenticado> = {};
   let numero = 0;
+  const consultas: string[] = [];
 
   beforeAll(async () => {
-    ({ db, limpar, fechar } = await criarBancoDeTeste());
+    ({ db, limpar, fechar } = await criarBancoDeTeste({
+      logQuery: (consulta) => consultas.push(consulta),
+    }));
 
     @Global()
     @Module({
@@ -58,6 +63,7 @@ describe('Distribuição de casos (RF18, RF20 e RF21)', () => {
         AuditoriaModule,
         ParametrosModule,
         CasosModule,
+        AcompanhamentoClinicoModule,
       ],
     }).compile();
     app = modulo.createNestApplication();
@@ -133,7 +139,10 @@ describe('Distribuição de casos (RF18, RF20 e RF21)', () => {
     });
     const [caso] = await db
       .insert(casos)
-      .values({ inscricaoId: inscricao.id })
+      .values({
+        entradaNaFilaEm: inscricao.criadaEm,
+        inscricaoId: inscricao.id,
+      })
       .returning();
     return caso.id;
   }
@@ -462,6 +471,18 @@ describe('Distribuição de casos (RF18, RF20 e RF21)', () => {
       expect(await db.select().from(prontuarios)).toEqual([]);
     });
 
+    // O banco de teste tem uma conexão só e não reproduz a corrida: o que se confere
+    // aqui é a trava que impede a desativação de passar no meio do vínculo.
+    it('a conta do estagiário fica travada durante o vínculo, para a desativação não passar no meio (RF21, RF54)', async () => {
+      const caso = await casoDaCarla();
+      consultas.length = 0;
+      await vincular(caso, 'ana').expect(201);
+      const estagiario = consultas.find(
+        (c) => c.includes('from "usuarios"') && c.includes('"perfil" ='),
+      );
+      expect(estagiario).toMatch(/for update$/);
+    });
+
     it('supervisor que não é responsável pelo caso não vincula estagiário (RF21, RNF16)', async () => {
       const caso = await casoDaCarla();
       await vincular(caso, 'ana', 'ricardo').expect(403);
@@ -469,6 +490,121 @@ describe('Distribuição de casos (RF18, RF20 e RF21)', () => {
         await vincular(caso, 'ana', quem).expect(403);
       }
       expect(await db.select().from(vinculosEstagiario)).toEqual([]);
+    });
+
+    it('o prontuário criado no vínculo não copia dado de saúde em texto legível: a queixa segue cifrada na inscrição (RF66, RNF51)', async () => {
+      const caso = await casoDaCarla();
+      const { body } = await vincular(caso, 'ana').expect(201);
+      const [prontuario] = await db
+        .select()
+        .from(prontuarios)
+        .where(eq(prontuarios.id, body.prontuarioId));
+      expect(JSON.stringify(prontuario)).not.toContain('queixa sigilosa');
+      expect(prontuario).toMatchObject({
+        anamneseCifrada: null,
+        contratoCifrado: null,
+      });
+      const [inscricao] = await db
+        .select({ queixaCifrada: inscricoes.queixaCifrada })
+        .from(inscricoes)
+        .innerJoin(casos, eq(casos.inscricaoId, inscricoes.id))
+        .where(eq(casos.id, caso));
+      expect(inscricao.queixaCifrada).not.toContain('queixa sigilosa');
+      expect(decifrar(inscricao.queixaCifrada!, CHAVE_TESTE)).toBe(
+        'queixa sigilosa',
+      );
+    });
+
+    it('o prontuário criado no vínculo nega o acesso como se não existisse, sem o nome do paciente (RF66, RNF25)', async () => {
+      const caso = await casoDaCarla('Paciente Sigiloso Teste');
+      const { body } = await vincular(caso, 'ana').expect(201);
+      for (const quem of ['secretaria', 'joao', 'ricardo']) {
+        const negado = await http()
+          .get(`/prontuarios/${body.prontuarioId}`)
+          .set(como(quem));
+        const inexistente = await http()
+          .get('/prontuarios/00000000-0000-4000-8000-000000000000')
+          .set(como(quem));
+        expect(negado.status).toBe(403);
+        expect(negado.status).toBe(inexistente.status);
+        expect(negado.body).toEqual(inexistente.body);
+        expect(JSON.stringify(negado.body)).not.toContain('Sigiloso');
+      }
+      await http()
+        .get(`/prontuarios/${body.prontuarioId}`)
+        .set(como('ana'))
+        .expect(200);
+    });
+
+    it('a resposta negada é a mesma com o prontuário vazio e com os dados iniciais preenchidos, sem indicar o que existe nele (RF66, RNF25)', async () => {
+      const vazio = (await vincular(await casoDaCarla('Paciente Vazio'), 'ana'))
+        .body.prontuarioId as string;
+      const preenchido = (
+        await vincular(await casoDaCarla('Paciente Preenchido'), 'ana')
+      ).body.prontuarioId as string;
+      // Só um dos dois recebe a anamnese e o contrato (RF69).
+      await http()
+        .post(`/prontuarios/${preenchido}/anamnese`)
+        .set(como('ana'))
+        .send({ queixaPrincipal: 'Anamnese sigilosa' })
+        .expect(201);
+      await http()
+        .post(`/prontuarios/${preenchido}/contrato`)
+        .set(como('ana'))
+        .send({
+          viaContratoGuardada: true,
+          dataAssinaturaContrato: '2026-10-01',
+        })
+        .expect(201);
+      await http()
+        .get(`/prontuarios/${preenchido}`)
+        .set(como('ana'))
+        .expect(200)
+        .expect((res) => {
+          expect(JSON.stringify(res.body)).toContain('Anamnese sigilosa');
+        });
+
+      for (const quem of ['secretaria', 'joao', 'ricardo']) {
+        const [semDados, comDados] = await Promise.all(
+          [vazio, preenchido].map((id) =>
+            http().get(`/prontuarios/${id}`).set(como(quem)),
+          ),
+        );
+        expect(semDados.status).toBe(403);
+        expect(comDados.status).toBe(semDados.status);
+        expect(comDados.body).toEqual(semDados.body);
+        expect(comDados.headers['content-length']).toBe(
+          semDados.headers['content-length'],
+        );
+        expect(JSON.stringify(comDados.body)).not.toMatch(
+          /sigilos|Preenchido|anamnese/i,
+        );
+      }
+    });
+
+    it('os acessos ao prontuário criado no vínculo, permitidos e negados, ficam registrados (RF66, RNF52)', async () => {
+      const caso = await casoDaCarla();
+      const { body } = await vincular(caso, 'ana').expect(201);
+      await http()
+        .get(`/prontuarios/${body.prontuarioId}`)
+        .set(como('ana'))
+        .expect(200);
+      await http()
+        .get(`/prontuarios/${body.prontuarioId}`)
+        .set(como('secretaria'))
+        .expect(403);
+      const registros = await db
+        .select()
+        .from(acessosProntuario)
+        .where(eq(acessosProntuario.prontuarioId, body.prontuarioId));
+      expect(
+        registros.map((r) => [r.usuarioId, r.perfil, r.permitido]).sort(),
+      ).toEqual(
+        [
+          [pessoas.ana.id, 'estagiario', true],
+          [pessoas.secretaria.id, 'secretaria', false],
+        ].sort(),
+      );
     });
 
     it('o caso tem um único estagiário responsável vigente e um único prontuário no ciclo (RF21, RF66, RNF19)', async () => {

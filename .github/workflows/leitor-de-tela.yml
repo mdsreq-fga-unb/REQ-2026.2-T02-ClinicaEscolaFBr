@@ -1,27 +1,37 @@
 name: Leitor de tela
 
-# Testes com o VoiceOver de verdade (RNF24), num runner macOS. Rodam toda semana e
-# quando as telas cobertas mudam. Não bloqueiam a PR. Na main, o relatório dos
+# Testes com o VoiceOver de verdade (RNF24, RNF43 e RNF56), num runner macOS. Rodam toda semana e
+# quando as telas cobertas mudam. Não bloqueiam a PR. Na development, o relatório dos
 # testes (rnfs-leitor-de-tela) entra no D4.5 das features pelo Feature Status.
 on:
   schedule:
     - cron: "0 9 * * 1"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, development]
     paths:
+      - "apps/web/src/app/(interno)/acessos-prontuario/**"
       - "apps/web/src/app/(interno)/distribuicao/**"
       - "apps/web/src/app/(interno)/meus-casos/**"
       - "apps/web/src/components/comum/**"
+      - "apps/web/src/components/declaracoes/**"
+      - "apps/web/src/components/inscricao/**"
+      - "apps/web/src/app/(publico)/**"
+      - "apps/web/e2e/apoio-inscricao.ts"
       - "apps/web/e2e/leitor-de-tela/**"
       - "apps/web/playwright.leitor-de-tela.config.ts"
       - ".github/workflows/leitor-de-tela.yml"
   pull_request:
-    branches: [main]
+    branches: [main, development]
     paths:
+      - "apps/web/src/app/(interno)/acessos-prontuario/**"
       - "apps/web/src/app/(interno)/distribuicao/**"
       - "apps/web/src/app/(interno)/meus-casos/**"
       - "apps/web/src/components/comum/**"
+      - "apps/web/src/components/declaracoes/**"
+      - "apps/web/src/components/inscricao/**"
+      - "apps/web/src/app/(publico)/**"
+      - "apps/web/e2e/apoio-inscricao.ts"
       - "apps/web/e2e/leitor-de-tela/**"
       - "apps/web/playwright.leitor-de-tela.config.ts"
       - ".github/workflows/leitor-de-tela.yml"
@@ -32,7 +42,7 @@ concurrency:
 
 jobs:
   voiceover:
-    name: VoiceOver (RNF24)
+    name: VoiceOver (RNF24, RNF43 e RNF56)
     runs-on: macos-latest
     timeout-minutes: 40
     env:
@@ -61,7 +71,7 @@ jobs:
       - run: pnpm --filter @clinica/web exec playwright install webkit
       - run: pnpm turbo run build --filter=@clinica/web...
       - run: pnpm --filter @clinica/web test:leitor-de-tela
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: evidencias-leitor-de-tela
@@ -71,7 +81,7 @@ jobs:
           if-no-files-found: ignore
       - run: node .github/scripts/feature-status/coletar-rnfs.cjs apps/web/relatorio-testes rnfs-verificados.json
         if: (success() || failure()) && hashFiles('apps/web/relatorio-testes/*.json') != ''
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: rnfs-leitor-de-tela

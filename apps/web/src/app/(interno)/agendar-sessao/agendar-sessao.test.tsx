@@ -3,18 +3,42 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AgendarSessaoPage from "./page";
 
+// O ?caso= vem da ficha do paciente; cada teste escolhe o valor.
+const parametros = vi.hoisted(() => ({ caso: null as string | null }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () =>
+    new URLSearchParams(parametros.caso ? `caso=${parametros.caso}` : ""),
+}));
+
 const PACIENTES = [
   {
     casoId: "c1",
     nome: "Sérgio Antunes Freitas",
     estagiario: { id: "e1", nome: "Pedro Henrique Lima" },
+    contribuicao: { situacao: "pendente", bloqueia: false, pagoEm: null },
   },
   {
     casoId: "c2",
     nome: "Mariana Alves Toledo",
     estagiario: { id: "e2", nome: "Ana Beatriz Costa" },
+    contribuicao: {
+      situacao: "efetivada",
+      bloqueia: false,
+      pagoEm: "2026-11-19",
+    },
   },
-  { casoId: "c3", nome: "Rafael Gomes Ribeiro", estagiario: null },
+  {
+    casoId: "c3",
+    nome: "Rafael Gomes Ribeiro",
+    estagiario: null,
+    contribuicao: null,
+  },
+  {
+    casoId: "c4",
+    nome: "João Pedro Lima",
+    estagiario: { id: "e2", nome: "Ana Beatriz Costa" },
+    contribuicao: { situacao: "pendente", bloqueia: true, pagoEm: null },
+  },
 ];
 
 const RESULTADO = {
@@ -50,6 +74,12 @@ function simularApi({
         resposta = {
           status: 200,
           corpo: { id: "u1", nome: "Juliana Rocha", perfil },
+        };
+      } else if (url.includes("/sessoes/pacientes?casoId=")) {
+        const id = url.split("casoId=")[1];
+        resposta = {
+          status: 200,
+          corpo: PACIENTES.filter((p) => p.casoId === id),
         };
       } else if (url.includes("/sessoes/pacientes")) {
         resposta = { status: 200, corpo: PACIENTES };
@@ -154,6 +184,59 @@ describe("Agendar sessão (RF10)", () => {
       inicio: "2026-12-03T10:00:00-03:00",
     });
     expect(screen.getByText("10:00 às 10:50")).toBeTruthy();
+  });
+
+  it.each([
+    ["o início", "15:05", undefined],
+    ["o término", "15:00", "15:55"],
+  ])(
+    "recusa %s fora dos 10 em 10 minutos sem chamar a API (DF49)",
+    async (_campo, inicio, termino) => {
+      const chamadas = simularApi();
+      abrirTela();
+      await escolherPaciente("Sérgio");
+      preencherHorario(inicio, termino);
+      fireEvent.click(botaoAgendar());
+      expect(
+        await screen.findByText(
+          "Os horários da sessão andam de 10 em 10 minutos.",
+        ),
+      ).toBeTruthy();
+      expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+    },
+  );
+
+  it("recusa data no passado sem chamar a API", async () => {
+    const chamadas = simularApi();
+    abrirTela();
+    await escolherPaciente("Sérgio");
+    preencherHorario("15:00");
+    fireEvent.change(screen.getByLabelText("Data"), {
+      target: { value: "2020-01-06" },
+    });
+    fireEvent.click(botaoAgendar());
+    expect(
+      await screen.findByText(
+        "A sessão precisa ser agendada para uma data e um horário futuros.",
+      ),
+    ).toBeTruthy();
+    expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+  });
+
+  it("não oferece no calendário dias que já passaram, pela data de Brasília", async () => {
+    // 02h30 em UTC ainda é 23h30 do dia 11 em Brasília.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-12T02:30:00Z"));
+    try {
+      simularApi();
+      abrirTela();
+      await escolherPaciente("Sérgio");
+      expect((screen.getByLabelText("Data") as HTMLInputElement).min).toBe(
+        "2026-11-11",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("recusa término anterior ao início sem chamar a API", async () => {
@@ -265,5 +348,113 @@ describe("Agendar sessão (RF10)", () => {
         "Acesso restrito à secretaria e aos estagiários.",
       ),
     ).toBeTruthy();
+  });
+
+  describe("contribuição social pendente (RF43)", () => {
+    it("da 2ª sessão em diante, com a contribuição pendente: avisa com o link do pagamento e deixa o Agendar indisponível", async () => {
+      const chamadas = simularApi();
+      abrirTela();
+      await escolherPaciente("João Pedro");
+      expect(screen.getByText("Não é possível agendar a sessão.")).toBeTruthy();
+      expect(
+        screen.getByText(/A partir da 2ª sessão, o agendamento exige/),
+      ).toBeTruthy();
+      expect(
+        screen
+          .getByRole("link", { name: "Registrar pagamento" })
+          .getAttribute("href"),
+      ).toBe("/pacientes/c4#contribuicao");
+      preencherHorario("10:00");
+      expect((botaoAgendar() as HTMLButtonElement).disabled).toBe(true);
+      expect(chamadas.some((c) => c.metodo === "POST")).toBe(false);
+    });
+
+    it("o estagiário vê o bloqueio sem o link do pagamento, que é da secretaria", async () => {
+      simularApi({ perfil: "estagiario" });
+      abrirTela();
+      await escolherPaciente("João Pedro");
+      expect(screen.getByText("Não é possível agendar a sessão.")).toBeTruthy();
+      expect(
+        screen.queryByRole("link", { name: "Registrar pagamento" }),
+      ).toBeNull();
+    });
+
+    it("a 1ª sessão com a contribuição pendente só informa, sem bloquear", async () => {
+      simularApi();
+      abrirTela();
+      await escolherPaciente("Sérgio");
+      expect(
+        screen.getByText(
+          "Primeira sessão de Sérgio Antunes Freitas: a contribuição é cobrada nela, mas não impede o agendamento.",
+        ),
+      ).toBeTruthy();
+      expect((botaoAgendar() as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("depois do pagamento, mostra a data e libera o agendamento", async () => {
+      simularApi();
+      abrirTela();
+      await escolherPaciente("Mariana");
+      expect(
+        screen.getByText(
+          "Contribuição de Mariana Alves Toledo efetivada em 19/11/2026. O agendamento está liberado.",
+        ),
+      ).toBeTruthy();
+      expect((botaoAgendar() as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("se a API recusar por contribuição pendente, mostra o motivo", async () => {
+      simularApi({
+        agendamento: {
+          status: 422,
+          corpo: {
+            statusCode: 422,
+            codigo: "contribuicao_pendente",
+            message:
+              "A contribuição social de Sérgio Antunes Freitas está pendente. A partir da 2ª sessão, o agendamento exige o pagamento registrado.",
+          },
+        },
+      });
+      abrirTela();
+      await escolherPaciente("Sérgio");
+      preencherHorario("10:00");
+      fireEvent.click(botaoAgendar());
+      expect(
+        await screen.findByText(
+          /A contribuição social de Sérgio Antunes Freitas está pendente/,
+        ),
+      ).toBeTruthy();
+    });
+  });
+  it("vindo da ficha do paciente (?caso=), o paciente já chega escolhido (RF10)", async () => {
+    parametros.caso = "0b5cb1e6-a9ef-4327-842b-a1bb346561ea";
+    PACIENTES.push({
+      casoId: parametros.caso,
+      nome: "Fernanda Lopes Carvalho",
+      estagiario: { id: "e1", nome: "Pedro Henrique Lima" },
+      contribuicao: { situacao: "pendente", bloqueia: false, pagoEm: null },
+    });
+    try {
+      const chamadas = simularApi();
+      abrirTela();
+      expect(
+        await screen.findByRole("button", { name: "Trocar paciente" }),
+      ).toBeTruthy();
+      expect(screen.getByText("Fernanda Lopes Carvalho")).toBeTruthy();
+      expect(
+        chamadas.some((c) =>
+          c.url.endsWith(`/sessoes/pacientes?casoId=${parametros.caso}`),
+        ),
+      ).toBe(true);
+      // Depois de "Trocar paciente", vale a escolha da pessoa: a ficha não volta.
+      fireEvent.click(screen.getByRole("button", { name: "Trocar paciente" }));
+      expect(screen.queryByRole("button", { name: "Trocar paciente" })).toBe(
+        null,
+      );
+      expect(await screen.findByRole("searchbox")).toBeTruthy();
+    } finally {
+      PACIENTES.pop();
+      parametros.caso = null;
+    }
   });
 });
