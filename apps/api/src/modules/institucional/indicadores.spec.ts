@@ -517,7 +517,7 @@ describe('Rotas dos indicadores operacionais (RF48)', () => {
       .buffer(true)
       .parse(binario);
 
-  it('a coordenação exporta o PDF da consulta, para download, e a exportação fica na auditoria (RF49)', async () => {
+  it('a coordenação exporta o PDF da consulta, para download, e a exportação fica na auditoria com quem exportou e o período (RF49, RNF48)', async () => {
     const resposta = await exportar({
       inicio: '2026-08-01',
       fim: '2026-08-31',

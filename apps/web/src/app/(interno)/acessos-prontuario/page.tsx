@@ -97,7 +97,7 @@ export default function AcessosProntuarioPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="ui-titulo">Registro de acessos ao prontuário</h1>
+        <h1 className="ui-titulo">Registro de acessos</h1>
         <p className="ui-subtitulo">
           Mostra quem acessou e quando, sem o conteúdo acessado.
         </p>
@@ -193,7 +193,8 @@ export default function AcessosProntuarioPage() {
         Brasília. As operações de criação e alteração indicam tentativas
         autorizadas; o resultado da operação fica na auditoria geral. Tentativas
         sem paciente identificado aparecem somente quando o filtro de paciente
-        está vazio.
+        está vazio, assim como as exportações do relatório institucional, que
+        mostram o período exportado.
       </p>
       <p role="status" ref={resultado} tabIndex={-1} className="ui-meta">
         {mensagem}
@@ -227,9 +228,7 @@ export default function AcessosProntuarioPage() {
       {dados && dados.acessos.length > 0 && (
         <div className="ui-painel p-4 sm:p-5">
           <table className="ui-tabela max-lg:hidden">
-            <caption className="sr-only">
-              Registro de acessos ao prontuário
-            </caption>
+            <caption className="sr-only">Registro de acessos</caption>
             <thead>
               <tr>
                 {[
@@ -267,7 +266,7 @@ export default function AcessosProntuarioPage() {
           </table>
           <ul
             className="divide-y divide-border lg:hidden"
-            aria-label="Acessos ao prontuário"
+            aria-label="Registro de acessos"
           >
             {dados.acessos.map((acesso) => (
               <li
