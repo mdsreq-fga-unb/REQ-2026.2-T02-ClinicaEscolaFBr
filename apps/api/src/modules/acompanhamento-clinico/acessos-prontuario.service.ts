@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import {
   acessosProntuario,
+  auditoria,
   casos,
   inscricoes,
   prontuarios,
@@ -15,6 +16,7 @@ import {
   TAMANHO_PAGINA_ACESSOS,
   type FiltroAcessos,
   type ListaAcessosProntuario,
+  type AcessoAoProntuario,
   type OperacaoAcesso,
 } from '@clinica/shared';
 import { and, count, desc, eq, gte, ilike, inArray, lt } from 'drizzle-orm';
@@ -103,6 +105,36 @@ export function descricaoDoAcesso(operacao: string, permitido: boolean) {
     : 'Tentativa de acesso ao prontuário (negada)';
 }
 
+// Exportações do relatório institucional (RF49), gravadas na auditoria geral. O
+// RNF48 pede que a coordenação consulte quem exportou, quando e o período: elas
+// entram no registro de acessos como visualização, sem paciente, ao lado dos
+// acessos ao prontuário. Só a coordenação exporta, então o perfil é o dela.
+export const OPERACAO_EXPORTACAO = 'exportar_relatorio_institucional';
+const TIPO_EXPORTACAO: Exclude<OperacaoAcesso, 'acesso_negado'> =
+  'visualizacao';
+
+const dataBr = (iso: unknown) =>
+  typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? iso.split('-').reverse().join('/')
+    : null;
+
+export function descricaoDaExportacao(dados: unknown) {
+  const { inicio, fim } = (dados ?? {}) as { inicio?: unknown; fim?: unknown };
+  const de = dataBr(inicio);
+  const ate = dataBr(fim);
+  return de && ate
+    ? `Exportação do relatório institucional em PDF, período de ${de} a ${ate}`
+    : 'Exportação do relatório institucional em PDF';
+}
+
+// Do mais recente ao mais antigo, com o mesmo desempate da consulta (id).
+const maisRecente = (
+  a: { dataHora: Date; id: string },
+  b: { dataHora: Date; id: string },
+) =>
+  b.dataHora.getTime() - a.dataHora.getTime() ||
+  (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+
 // % e _ digitados são caracteres do nome, não curingas da pesquisa SQL.
 const trecho = (nome: string) => `%${nome.replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -153,6 +185,23 @@ export class AcessosProntuarioService {
             )
           : undefined,
     );
+    // As exportações não têm paciente nem tentativa negada: saem com o filtro de
+    // paciente, com "acesso negado" e com os outros tipos de operação.
+    const comExportacoes =
+      !filtro.pacienteId &&
+      !filtro.paciente &&
+      (!filtro.operacao || filtro.operacao === TIPO_EXPORTACAO);
+    const condicaoExportacoes = and(
+      eq(auditoria.operacao, OPERACAO_EXPORTACAO),
+      filtro.usuarioId ? eq(auditoria.usuarioId, filtro.usuarioId) : undefined,
+      filtro.usuario ? ilike(usuarios.nome, trecho(filtro.usuario)) : undefined,
+      filtro.inicio
+        ? gte(auditoria.criadoEm, new Date(`${filtro.inicio}T00:00:00-03:00`))
+        : undefined,
+      fimExclusivo ? lt(auditoria.criadoEm, fimExclusivo) : undefined,
+    );
+    // Para a página pedida, basta o começo de cada lista até o fim dela.
+    const ate = filtro.pagina * TAMANHO_PAGINA_ACESSOS;
     return this.db.transaction(
       async (tx) => {
         // Projeção explícita: nenhuma coluna clínica é carregada nem decifrada.
@@ -176,8 +225,7 @@ export class AcessosProntuarioService {
           .leftJoin(inscricoes, eq(inscricoes.id, casos.inscricaoId))
           .where(condicao)
           .orderBy(desc(acessosProntuario.criadoEm), desc(acessosProntuario.id))
-          .limit(TAMANHO_PAGINA_ACESSOS)
-          .offset((filtro.pagina - 1) * TAMANHO_PAGINA_ACESSOS);
+          .limit(ate);
         const [contagem] = await tx
           .select({ total: count() })
           .from(acessosProntuario)
@@ -189,26 +237,75 @@ export class AcessosProntuarioService {
           .leftJoin(casos, eq(casos.id, prontuarios.casoId))
           .leftJoin(inscricoes, eq(inscricoes.id, casos.inscricaoId))
           .where(condicao);
-        const acessos = linhas.map(
+        // Da auditoria, só o que a linha mostra: quem, quando e o período.
+        const exportacoes = comExportacoes
+          ? await tx
+              .select({
+                id: auditoria.id,
+                dataHora: auditoria.criadoEm,
+                usuario: usuarios.nome,
+                dados: auditoria.dadosNovos,
+              })
+              .from(auditoria)
+              .innerJoin(usuarios, eq(usuarios.id, auditoria.usuarioId))
+              .where(condicaoExportacoes)
+              .orderBy(desc(auditoria.criadoEm), desc(auditoria.id))
+              .limit(ate)
+          : [];
+        const [contagemExportacoes] = comExportacoes
+          ? await tx
+              .select({ total: count() })
+              .from(auditoria)
+              .innerJoin(usuarios, eq(usuarios.id, auditoria.usuarioId))
+              .where(condicaoExportacoes)
+          : [{ total: 0 }];
+        const doProntuario = linhas.map(
           ({ permitido, operacao, dataHora, ...linha }) => ({
-            ...linha,
-            dataHora: dataHora.toISOString(),
-            operacao: tipoDeAcesso(operacao, permitido),
-            descricao: descricaoDoAcesso(operacao, permitido),
+            dataHora,
+            acesso: {
+              ...linha,
+              dataHora: dataHora.toISOString(),
+              operacao: tipoDeAcesso(operacao, permitido),
+              descricao: descricaoDoAcesso(operacao, permitido),
+            } satisfies AcessoAoProntuario,
           }),
         );
+        const exportadas = exportacoes.map(
+          ({ id, dataHora, usuario, dados }) => ({
+            dataHora,
+            acesso: {
+              id,
+              dataHora: dataHora.toISOString(),
+              usuario,
+              perfil: 'coordenacao',
+              paciente: null,
+              operacao: TIPO_EXPORTACAO,
+              descricao: descricaoDaExportacao(dados),
+            } satisfies AcessoAoProntuario,
+          }),
+        );
+        const acessos = [...doProntuario, ...exportadas]
+          .sort((a, b) =>
+            maisRecente(
+              { dataHora: a.dataHora, id: a.acesso.id },
+              { dataHora: b.dataHora, id: b.acesso.id },
+            ),
+          )
+          .slice(ate - TAMANHO_PAGINA_ACESSOS, ate)
+          .map((l) => l.acesso);
+        const total = contagem.total + contagemExportacoes.total;
         await this.auditoria.registrar(
           {
             usuarioId,
             operacao: 'consultar_registro_acessos',
             entidade: 'acessos_prontuario',
-            dadosNovos: { pagina: filtro.pagina, total: contagem.total },
+            dadosNovos: { pagina: filtro.pagina, total },
           },
           tx,
         );
         return {
           acessos,
-          total: contagem.total,
+          total,
           pagina: filtro.pagina,
           tamanhoPagina: TAMANHO_PAGINA_ACESSOS,
         };
