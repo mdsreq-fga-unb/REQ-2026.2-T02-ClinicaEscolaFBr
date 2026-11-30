@@ -7,6 +7,8 @@
 //   RNF21 (até 3 s): listar casos, distribuir (RF18, RF20), vincular (RF21) e
 //     consultar os responsáveis pelo caso (RF22), e o estagiário e o supervisor
 //     consultarem os casos sob a sua responsabilidade (RF23).
+//   RNF40 (até 5 s): a secretaria emitir a declaração de comparecimento de uma
+//     sessão realizada (RF45), no mesmo cenário de referência.
 //
 // Uso: k6 run -e API=http://localhost:3333 -e SENHA_CARGA=... scripts/carga/rnf12-rnf21.js
 // Opções: -e USUARIOS=30 -e DURACAO=10m -e RELATORIO=relatorio-testes/carga.json
@@ -48,6 +50,12 @@ const RNFS = {
       "lista_pacientes",
       "responsaveis",
     ],
+  },
+  RNF40: {
+    limite: 5000,
+    rfs: "RF45",
+    descricao: "emissão da declaração de comparecimento",
+    operacoes: ["emitir_declaracao"],
   },
 };
 
@@ -188,6 +196,7 @@ function secretaria() {
       medir("RNF21", "responsaveis"),
     );
     check(res, { responsaveis: (r) => r.status === 200 });
+    emitirDeclaracao(caso.casoId);
   }
   const busca = http.get(
     `${API}/sessoes/pacientes?busca=Paciente%20Carga`,
@@ -210,6 +219,28 @@ function secretaria() {
   );
   // 409: o estagiário já tem sessão nesse horário, marcada por outra pessoa simulada.
   check(res, { agendou: (r) => [201, 409].includes(r.status) });
+}
+
+// Na ficha do paciente, a secretaria vê as sessões realizadas (RF44) e emite a
+// declaração de comparecimento de uma delas (RF45). Cada emissão é um registro
+// novo (RNF39), como no balcão da secretaria.
+function emitirDeclaracao(casoId) {
+  const sessoes = http.get(`${API}/pacientes/${casoId}/sessoes-realizadas`, {
+    tags: { operacao: "sessoes_realizadas" },
+  });
+  check(sessoes, { "sessões realizadas": (r) => r.status === 200 });
+  const lista = sessoes.status === 200 ? sessoes.json() : [];
+  if (!lista.length) return;
+  const sessao = lista[(__VU + __ITER) % lista.length];
+  const res = http.post(
+    `${API}/declaracoes/sessoes/${sessao.id}/emissao`,
+    null,
+    medir("RNF40", "emitir_declaracao"),
+  );
+  check(res, {
+    "declaração emitida": (r) =>
+      r.status === 201 && r.json("sessao.id") === sessao.id,
+  });
 }
 
 // Cerca de um quarto das pessoas em cada papel, como no pico estimado pela equipe.
@@ -254,7 +285,7 @@ export function handleSummary(dados) {
     });
   }
   const resumo = [
-    "## Teste de carga (RNF12 e RNF21)",
+    "## Teste de carga (RNF12, RNF21 e RNF40)",
     "",
     "| RNF | Operação | Requisições | Percentil 95 | Limite | Resultado |",
     "| --- | --- | --- | --- | --- | --- |",

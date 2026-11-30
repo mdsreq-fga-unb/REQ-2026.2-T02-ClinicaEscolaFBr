@@ -682,10 +682,10 @@ def define_env(env):
     env.variables["n"] = cat.n
     env.variables["versao_atual"] = versao_atual()
     env.variables["ciclos"] = cat.ciclos
-    # Sincronizado com o GitHub, o catálogo está atualizado no dia da publicação.
-    env.variables["catalogo_atualizado_em"] = (
-        datetime.datetime.now(BRASILIA).strftime("%d/%m/%Y") if sincronizado else cat.dados["atualizado_em"]
-    )
+    # Duas datas diferentes (issue #334): a da última mudança no catálogo (requisitos.yml),
+    # feita por pull request, e a da publicação em que os estados foram lidos das issues.
+    env.variables["catalogo_atualizado_em"] = cat.dados["atualizado_em"]
+    env.variables["estados_conferidos_em"] = cat.dados.get("estado_lido_em") if sincronizado else None
 
     # Números da página inicial (overrides/home.html), calculados do catálogo.
     for stat in env.conf["extra"].get("home", {}).get("stats", []):
