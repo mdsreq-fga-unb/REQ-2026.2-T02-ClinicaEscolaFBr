@@ -95,7 +95,7 @@ jobs:
           pnpm turbo run build --filter=@clinica/api...
           pnpm db:migrate
           cd apps/api
-          AMBIENTE_DE_TESTE=sim node dist/scripts/semear-carga.js
+          AMBIENTE_DE_TESTE=sim AMBIENTE_APLICACAO=desenvolvimento node dist/scripts/semear-carga.js
           node dist/main &
           for i in $(seq 1 30); do curl -sf http://localhost:3333/health && break; sleep 1; done
       # O RNF47 pode rodar sozinho, para separar o tempo dos indicadores do efeito

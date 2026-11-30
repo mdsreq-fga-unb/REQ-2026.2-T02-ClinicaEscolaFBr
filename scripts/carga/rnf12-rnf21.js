@@ -118,6 +118,12 @@ function entrar(email) {
   entrou = true;
 }
 
+// Na homologação, a carga convive com os dados de demonstração. As gravações
+// (distribuir, vincular e emitir a declaração) só usam os pacientes e as contas da
+// massa ("Paciente Carga", "Supervisor Carga", "Estagiário Carga"), para não mexer
+// nos casos que a equipe preparou para a apresentação.
+const daMassa = (nome) => /\bCarga\b/.test(String(nome ?? ""));
+
 // A coordenação lista os casos pendentes e distribui um (RF18, RF20).
 function coordenacao() {
   entrar(conta("coordenacao"));
@@ -130,10 +136,11 @@ function coordenacao() {
     `${API}/supervisores/disponibilidade`,
     medir("RNF21", "disponibilidade"),
   );
-  const casos = lista.status === 200 ? lista.json() : [];
+  const casos =
+    lista.status === 200 ? lista.json().filter((c) => daMassa(c.nome)) : [];
   const livres =
     disponiveis.status === 200
-      ? disponiveis.json().filter((s) => !s.noLimite)
+      ? disponiveis.json().filter((s) => !s.noLimite && daMassa(s.nome))
       : [];
   if (casos.length && livres.length && podeGravar()) {
     const caso = casos[Math.floor(Math.random() * casos.length)];
@@ -167,7 +174,8 @@ function supervisor() {
       `${API}/estagiarios/disponiveis`,
       medir("RNF21", "estagiarios_disponiveis"),
     );
-    const lista = opcoes.status === 200 ? opcoes.json() : [];
+    const lista =
+      opcoes.status === 200 ? opcoes.json().filter((e) => daMassa(e.nome)) : [];
     if (lista.length) {
       const res = http.post(
         `${API}/casos/${semEstagiario[0].casoId}/estagiario`,
@@ -188,7 +196,10 @@ function secretaria() {
   entrar(conta("secretaria"));
   const lista = http.get(`${API}/pacientes`, medir("RNF21", "lista_pacientes"));
   check(lista, { "lista de pacientes": (r) => r.status === 200 });
-  const naLista = lista.status === 200 ? lista.json().pacientes : [];
+  const naLista =
+    lista.status === 200
+      ? lista.json().pacientes.filter((p) => daMassa(p.nome))
+      : [];
   if (naLista.length) {
     const caso = naLista[(__VU * 7 + __ITER) % naLista.length];
     const res = http.get(
