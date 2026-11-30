@@ -8,7 +8,9 @@ import {
   sessoesAtendimento,
   usuarios,
   vinculosEstagiario,
+  type Db,
 } from '@clinica/database';
+import { PARAMETROS_PADRAO } from '@clinica/shared';
 import { inArray, like, sql } from 'drizzle-orm';
 import { cifrar } from '../common/criptografia';
 import { gerarHashSenha } from '../modules/acesso/credenciais';
@@ -47,6 +49,29 @@ const ESTAGIARIOS = 20;
 const PACIENTES_EM_ATENDIMENTO = 200;
 const SESSOES = 4000;
 
+// A contribuição social do ciclo, paga no início do semestre (RF41), para cada
+// paciente em atendimento da massa que ainda não a tem. Sem ela, a partir da 2ª
+// sessão o agendamento é recusado (RF40, Ciclo 6), e a carga do RNF12 mediria só a
+// recusa. Também completa a massa criada antes do Ciclo 6, sem mexer no resto.
+async function completarPagamentos(db: Db) {
+  const resultado = await db.execute(sql`
+    INSERT INTO pagamentos_contribuicao
+      (caso_id, ciclo_atendimento, versao, valor_centavos, pago_em, forma, registrado_por)
+    SELECT p.caso_id, p.ciclo_atendimento, 1,
+      ${PARAMETROS_PADRAO.valor_contribuicao_centavos}, '2026-02-02', 'pix',
+      (SELECT id FROM usuarios WHERE email = ${CONTAS_DA_CARGA.secretaria(1)})
+    FROM prontuarios p
+    JOIN casos c ON c.id = p.caso_id
+    JOIN inscricoes i ON i.id = c.inscricao_id
+    WHERE i.email LIKE ${`%@${DOMINIO}`}
+      AND c.situacao = 'em_atendimento'
+      AND NOT EXISTS (
+        SELECT 1 FROM pagamentos_contribuicao g
+        WHERE g.caso_id = p.caso_id AND g.ciclo_atendimento = p.ciclo_atendimento
+      )`);
+  return resultado.rowCount ?? 0;
+}
+
 async function principal() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('A massa de carga não pode ser criada em produção.');
@@ -80,11 +105,13 @@ async function principal() {
       .from(usuarios)
       .where(like(usuarios.email, `%@${DOMINIO}`));
     if (existentes.length) {
+      // Completa os pagamentos da contribuição (RF43) e, com REPOR_PENDENTES=sim,
+      // repõe os casos aguardando distribuição consumidos pela carga.
+      const pagamentos = await completarPagamentos(db);
       if (repor) await reporPendentes(db, chave);
-      else
-        console.log(
-          'A massa de carga já existe neste banco. Para repor os casos aguardando distribuição, use REPOR_PENDENTES=sim.',
-        );
+      console.log(
+        `A massa de carga já existe neste banco.${pagamentos ? ` Pagamentos da contribuição registrados: ${pagamentos}.` : ''}${repor ? '' : ' Para repor os casos aguardando distribuição, use REPOR_PENDENTES=sim.'}`,
+      );
       return;
     }
     if (repor) {
@@ -228,6 +255,8 @@ async function principal() {
         await tx.insert(sessoesAtendimento).values(sessoes.slice(i, i + 500));
       }
     });
+
+    await completarPagamentos(db);
 
     const contagem = await db
       .select({ n: sql<number>`count(*)::int` })
