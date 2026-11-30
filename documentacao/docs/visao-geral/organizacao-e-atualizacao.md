@@ -41,6 +41,10 @@ Issues antigas, atas e pull requests não são reescritas quando um requisito mu
 - o texto original dessas issues não é alterado; o que vale é o catálogo vigente;
 - os endereços antigos das **páginas do site** levam ao endereço novo, pelos redirecionamentos do `mkdocs.yml`. Os links para **arquivos do repositório** (`blob/main/docs/unidade-2/...`) não têm esse redirecionamento: eles já não abrem, e a página equivalente é a do site.
 
+### Páginas do histórico e informação vigente { #registros-historicos-e-informacao-vigente }
+
+As páginas do histórico (atas, cronogramas e entregas de cada unidade) registram o que valia naquela data e não são reescritas com o entendimento atual. Quando uma informação vigente muda, a página vigente traz a nova regra com a origem: a decisão da FBr que a substituiu (por exemplo, a DF60 substitui em parte a DF02, e o campo `substituida_em_parte_por` do catálogo mostra isso no registro de decisões), a issue de avaliação ou a pull request, e a versão no histórico de versões. A página histórica, quando cita a regra antiga, ganha no máximo uma nota que aponta para a vigente, sem trocar o texto do registro. As datas de cada decisão (campo `data`) e da última mudança no catálogo (`atualizado_em`) ficam no próprio catálogo, separadas da data da publicação, que aparece no rodapé ("Última publicação").
+
 ### Numeração do documento de visão
 
 Nas Unidades 1 e 2, as seções tinham a numeração do documento de visão (1 a 10). Os títulos vigentes não usam mais esses números, mas os links antigos para cada seção continuam funcionando, e as issues de avaliação e as atas que citam um número podem ser lidas por esta correspondência:
@@ -203,11 +207,21 @@ flowchart LR
 | Priorização, MVP, backlog, situação por ciclo, índice das decisões e contagens da página inicial | Automático, geradas do catálogo pelas macros do MkDocs a cada publicação | Build estrito no CI |
 | Estado da feature na issue e Status no Project | Automático, pelo [acompanhamento das features](../processo/boas-praticas-github.md#acompanhamento-automatico-das-features), a partir do checklist, das pull requests e dos comandos `/de-acordo`, `/demonstrada` e `/aceite` | A equipe, pelos comentários do robô na issue |
 | Verificação dos RNFs (D4.5) | Automático, pelos relatórios dos testes da `development`; os RNFs sem teste usam o comando `/rnf` | A equipe, pelo comentário do robô na issue |
-| Estado da feature e situação do ciclo no site | Automático na publicação: o site lê o "Estado da feature" de cada issue e a situação do milestone de cada ciclo (fechado é "Encerrado"; dos abertos, o de menor número está "Em andamento"). Do estado, vale o da issue, que é o estado efetivo: o marco só conta quando a evidência dele está registrada no checklist do DoD, mesmo que o código já tenha entrado e o catálogo esteja adiantado. Sem um estado válido na issue, ou se o GitHub não responder, vale o catálogo. Cada estado exibido diz de onde veio e de quando é: "estado lido da issue em dd/mm/aaaa" ou "estado do catálogo de dd/mm/aaaa" (a data do campo `atualizado_em` do catálogo). Se o milestone de um ciclo fechar antes de o do ciclo seguinte ser aberto, nenhum ciclo aparece "Em andamento" até a abertura. Com a leitura do GitHub, o "Catálogo atualizado em" das páginas passa a ser a data da publicação, e não a da última mudança no texto dos requisitos, que fica no histórico de versões | Log do workflow de publicação, que lista o que mudou |
+| Estado da feature e situação do ciclo no site | Automático na publicação: o site lê o "Estado da feature" de cada issue e a situação do milestone de cada ciclo (fechado é "Encerrado"; dos abertos, o de menor número está "Em andamento"). Do estado, vale o da issue, que é o estado efetivo: o marco só conta quando a evidência dele está registrada no checklist do DoD, mesmo que o código já tenha entrado e o catálogo esteja adiantado. Por isso, uma feature que [volta de marco](#regressao-de-estado) aparece no site com o estado novo na publicação seguinte. Sem um estado válido na issue, ou se o GitHub não responder, vale o catálogo. Cada estado exibido diz de onde veio e de quando é: "estado lido da issue em dd/mm/aaaa" ou "estado do catálogo de dd/mm/aaaa" (a data do campo `atualizado_em` do catálogo). Se o milestone de um ciclo fechar antes de o do ciclo seguinte ser aberto, nenhum ciclo aparece "Em andamento" até a abertura. As páginas mostram duas datas: "Catálogo atualizado em", a da última mudança no `requisitos.yml`, e "estados conferidos nas issues em", a da publicação que leu o GitHub | Log do workflow de publicação, que lista o que mudou |
 | Estado da feature e situação do ciclo no catálogo | Manual, na pull request da feature e no fechamento do ciclo, para o build local e o docs-check | Revisor da pull request |
 | Publicação do site | Automática, a cada merge na `development` | Workflow de publicação |
 
 As issues de feature não copiam o texto dos requisitos: elas apontam para o RF e guardam só as decisões e as evidências da construção, para não criar versões paralelas.
+
+### Regressão de estado { #regressao-de-estado }
+
+Uma feature pode voltar a um marco anterior: um aceite revisto pela FBr, uma inspeção refeita ou uma correção que desfaz a integração. Como o site mostra o estado da issue, a regressão é registrada onde a evidência está:
+
+1. **Na issue:** quem constata a regressão desmarca os itens do DoD que deixaram de valer e comenta o motivo. O acompanhamento automático recalcula o "Estado da feature".
+2. **No site:** a publicação seguinte lê o estado novo da issue, e o motivo fica no comentário da issue, que o site aponta.
+3. **No catálogo:** a pull request seguinte que mexer na feature baixa o `estado` do RF, para o build local e o docs-check mostrarem o mesmo estado, e a linha do histórico de versões registra a mudança.
+
+O log do workflow de publicação lista toda mudança de estado lida das issues, inclusive as que voltam de marco.
 
 ## Como a estrutura evoluiu { #4-como-a-estrutura-evoluiu }
 

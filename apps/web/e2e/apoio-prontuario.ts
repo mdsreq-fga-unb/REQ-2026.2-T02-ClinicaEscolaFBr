@@ -82,25 +82,37 @@ export async function criarProntuarioComEvolucao(
       .returning();
     prontuarioId = p.id;
     // Num horário passado sorteado, para não colidir na agenda do mesmo
-    // estagiário com as sessões de outras execuções (RNF9).
-    const inicio = new Date(
-      Date.now() - (2 + Math.floor(Math.random() * 2000)) * 70 * 60_000,
-    );
-    const termino = new Date(inicio.getTime() + 50 * 60_000);
-    const [s] = await db
-      .insert(sessoesAtendimento)
-      .values({
-        casoId: c.id,
-        cicloAtendimento: 1,
-        estagiarioId: estagiario.id,
-        inicio,
-        termino,
-        fimIntervaloAnotacoes: new Date(termino.getTime() + 10 * 60_000),
-        status: "realizada",
-        agendadaPor: secretaria.id,
-      })
-      .returning();
-    sessaoId = s.id;
+    // estagiário com as sessões de outras execuções (RNF9). Se o sorteio cair
+    // sobre uma sessão que já existe (restrição de sobreposição, código 23P01),
+    // sorteia outro horário.
+    const inserirSessao = async (): Promise<string> => {
+      for (let tentativa = 1; ; tentativa++) {
+        const inicio = new Date(
+          Date.now() - (2 + Math.floor(Math.random() * 2000)) * 70 * 60_000,
+        );
+        const termino = new Date(inicio.getTime() + 50 * 60_000);
+        try {
+          const [s] = await db
+            .insert(sessoesAtendimento)
+            .values({
+              casoId: c.id,
+              cicloAtendimento: 1,
+              estagiarioId: estagiario.id,
+              inicio,
+              termino,
+              fimIntervaloAnotacoes: new Date(termino.getTime() + 10 * 60_000),
+              status: "realizada",
+              agendadaPor: secretaria.id,
+            })
+            .returning();
+          return s.id;
+        } catch (erro) {
+          const codigo = (erro as { cause?: { code?: string } }).cause?.code;
+          if (codigo !== "23P01" || tentativa >= 5) throw erro;
+        }
+      }
+    };
+    sessaoId = await inserirSessao();
   } finally {
     await db.$client.end();
   }
