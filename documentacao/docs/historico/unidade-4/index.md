@@ -57,3 +57,6 @@ Reunião gravada de validação final com a Clínica Escola FBr, em 27/11/2026, 
 
 ▶ **[Abrir o vídeo em outra aba](../../assets/videos/validacao-final-fbr-27-11-2026.mp4)**
 
+## Vídeo de Apresentação da Unidade 4
+
+Os slides da apresentação estão em [PDF](../../assets/unidade-4/apresentacao-unidade-4.pdf){ target="_blank" rel="noopener" }.

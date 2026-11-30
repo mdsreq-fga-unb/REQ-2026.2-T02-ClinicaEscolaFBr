@@ -1,6 +1,6 @@
 # Verificação dos RNFs
 
-Onde e como cada RNF das features foi verificado no D4.5 do DoD. A página separa o **resultado local de referência** (computador de desenvolvimento ou runner do CI) da **evidência na homologação**, que é a exigida para o [patamar mínimo de lançamento](../requisitos/priorizacao-e-mvp.md#patamar-minimo-de-lancamento-dos-rnfs-evolutivos) dos RNFs evolutivos e para os RNFs que dependem do ambiente. Situação em 26/11/2026; a fonte de cada linha é o comentário do D4.5 na issue da feature.
+Onde e como cada RNF das features foi verificado no D4.5 do DoD. A página separa o **resultado local de referência** (computador de desenvolvimento ou runner do CI) da **evidência na homologação**, que é a exigida para o [patamar mínimo de lançamento](../requisitos/priorizacao-e-mvp.md#patamar-minimo-de-lancamento-dos-rnfs-evolutivos) dos RNFs evolutivos e para os RNFs que dependem do ambiente. Situação em 29/11/2026; a fonte de cada linha é o comentário do D4.5 na issue da feature.
 
 ## Ambientes de verificação
 
@@ -32,24 +32,31 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 | 26/11 | idem | RNF21 | idem | Listar, disponibilidade, meus casos, meus pacientes, lista e responsáveis de 225 a 433 ms; **distribuir, estagiários disponíveis e vincular: 0 requisições** | 88% | ❌ (ver abaixo) |
 | 26/11 | idem | RNF47 | 10 pessoas, 10 min, 2.056 consultas | Percentil 95 de 1.810 ms; a mais lenta, 27.175 ms | 100% | ❌ |
 | 26/11 | [45904378884](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/45904378884) (só RNF47, depois da correção) | RNF47 | 10 pessoas, 10 min, 2.423 consultas, com a prioridade de CPU e o limite de memória da API | Percentil 95 de 1.286 ms; a mais lenta, 2.841 ms | 100% | ✅ (diagnóstico; a evidência é a carga completa) |
+| 30/11 | [46505356649](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46505356649) (evidência) | RNF12, RNF21 e RNF40 | 30 pessoas, 10 min, 15.088 requisições | 12 operações, percentil 95 de 280 a 517 ms; emitir a declaração (RNF40), 297 ms | 100% | ✅ |
+| 30/11 | idem | RNF47 | 10 pessoas, 10 min, 1.315 consultas e 1.315 PDFs | Percentil 95 de 3.022 ms (indicadores) e 3.118 ms (PDF); as mais lentas, 11.387 ms e 12.016 ms | 100% | ❌ |
+| 30/11 | [46509299323](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46509299323) (só RNF47, diagnóstico) | RNF47 | 10 pessoas, 3 min, 396 consultas | Indicadores: a mais lenta, 4.938 ms; PDF: a mais lenta, 6.658 ms | 100% | ❌ (diagnóstico) |
+| 30/11 | [46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306) (evidência, depois da [#389](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/389)) | RNF12, RNF21 e RNF40 | 30 pessoas, 10 min, 15.316 requisições | 12 operações, percentil 95 de 237 a 437 ms; emitir a declaração, 251 ms. Distribuir e vincular tiveram 4 e 5 requisições, porque a execução anterior consumiu os casos pendentes | 100% | ✅ |
+| 30/11 | idem | RNF47 | 10 pessoas, 10 min, 2.288 consultas e 2.288 PDFs | Percentil 95 de 275 ms (indicadores) e 457 ms (PDF); as mais lentas, 2.397 ms e 1.542 ms | 100% | ✅ |
 
-**Por que o RNF47 falhava.** A VPS da FBr tem 2 vCPUs e roda também o site, o Moodle, o OJS e o Coolify. Medindo a VPS durante as execuções de 26/11, as consultas lentas vieram de duas causas: a CPU disputada (uma implantação no meio da carga e os outros sistemas) e a memória da API. Sem limite, o Node da API deixava o lixo acumular até perto de 1,7 GB antes de limpar, com a VPS já usando 2 GB de swap, e algumas consultas ficavam paradas por mais de 20 s. Com a prioridade de CPU para o banco e a API e o heap da API limitado a 512 MB (ver a [Implantação](implantacao.md)), a mesma carga ficou com a consulta mais lenta em 2,8 s. A carga que conta como evidência roda sem implantação em andamento.
+**Por que o RNF47 falhava.** A VPS da FBr tem 2 vCPUs e roda também o site, o Moodle, o OJS e o Coolify. Medindo a VPS durante as execuções de 26/11, as consultas lentas vieram de duas causas: a CPU disputada (uma implantação no meio da carga e os outros sistemas) e a memória da API. Sem limite, o Node da API deixava o lixo acumular até perto de 1,7 GB antes de limpar, com a VPS já usando 2 GB de swap, e algumas consultas ficavam paradas por mais de 20 s. Com a prioridade de CPU para o banco e a API e o heap da API limitado a 512 MB (ver a [Implantação](implantacao.md)), a mesma carga ficou com a consulta mais lenta em 2,8 s. A carga que conta como evidência roda sem implantação em andamento. Em 30/11, a carga completa achou a outra causa: a data de Brasília (`hojeEmBrasilia`) criava um formatador novo a cada chamada, cerca de 740 vezes por consulta de 12 meses, uns 250 ms de processamento. Com a correção da [#389](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/389), a carga completa passou.
 
 **A massa da validação se esgota.** As gravações do cenário de referência (distribuir e vincular) consomem os casos pendentes da massa, e o `semear-carga` não repete a massa que já existe. Na execução de 26/11, a validação não tinha mais casos pendentes: as operações de leitura ficaram rápidas, mas distribuir e vincular não aconteceram, e as verificações caíram para 88%. Antes de uma nova execução que conte como evidência, a massa precisa ter casos pendentes de novo. Uma execução que falha também não substitui mais a evidência anterior: desde 26/11, o artefato `rnfs-carga` só é publicado quando o RNF12 e o RNF21 passam.
 
-**O que a carga ainda não cobre.** O RNF12 foi medido só em buscar paciente e agendar. Confirmar presença (RF14) e cancelar (RF15 e RF16) não estão na carga. O RNF29 (evolução) e o RNF40 (declaração) ainda não têm cenário de carga.
+**O que a carga ainda não cobre.** O RNF12 foi medido só em buscar paciente e agendar. Confirmar presença (RF14) e cancelar (RF15 e RF16) não estão na carga. O RNF29 (evolução) ainda não tem cenário de carga. A emissão da declaração (RNF40) e a exportação do relatório institucional em PDF (RNF47 do RF49) entraram na carga com a [#383](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/383), integrada em 30/11, e passaram na carga completa de 30/11.
+
+**A contribuição social na massa.** Desde o Ciclo 6, o agendamento a partir da 2ª sessão exige a contribuição social paga (RF43). A massa de carga não tinha pagamento, e todo agendamento da carga passou a ser recusado com `422`, o que também derruba as verificações abaixo de 99%. A [#383](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/383), integrada em 30/11, faz o `semear-carga` registrar a contribuição de cada paciente em atendimento e completar os pagamentos de uma massa que já existe; antes da próxima execução que conte como evidência, o `semear-carga` precisa rodar de novo na validação.
 
 ## Patamares dos RNFs evolutivos
 
 | RNF | Patamar mínimo de lançamento | Situação |
 | --- | --- | --- |
-| [RNF12](../requisitos/nao-funcionais.md#rnf12) | 2 s no percentil 95, na homologação | ✅ Na validação, em 17/11, só para buscar e agendar |
+| [RNF12](../requisitos/nao-funcionais.md#rnf12) | 2 s no percentil 95, na homologação | ✅ Na validação, em 17/11 e 30/11, só para buscar e agendar |
 | [RNF14](../requisitos/nao-funcionais.md#rnf14) | Monitor a cada minuto, com tempo limite de 10 s e a fórmula conferida | ✅ Monitor na validação: 99,889% de 10/11 a 25/11 ([#96](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/96#issuecomment-7177830795)). O relatório mensal só existe depois da produção |
-| [RNF21](../requisitos/nao-funcionais.md#rnf21) | 3 s no percentil 95, no cenário de referência | ✅ Na validação, em 10/11 e 17/11 |
+| [RNF21](../requisitos/nao-funcionais.md#rnf21) | 3 s no percentil 95, no cenário de referência | ✅ Na validação, em 10/11, 17/11 e 30/11 |
 | [RNF22](../requisitos/nao-funcionais.md#rnf22) | Teste de tarefa com pelo menos 3 participantes por perfil | ⚠️ Teste com 3 pessoas da clínica, aplicado pela FBr em 12/11, abaixo do patamar escrito (3 **por perfil**) |
 | [RNF29](../requisitos/nao-funcionais.md#rnf29) | 2 s no percentil 95, no cenário de referência | ⏳ Não verificado: sem cenário de carga e não declarado nas issues da evolução |
 | [RNF30](../requisitos/nao-funcionais.md#rnf30) | Teste de tarefa com pelo menos 3 estagiários | ⏳ Aguarda o resultado do teste com os estagiários |
-| [RNF40](../requisitos/nao-funcionais.md#rnf40) | 5 s no percentil 95, no cenário de referência | ⏳ Aguarda o cenário de carga da declaração (RF45) |
+| [RNF40](../requisitos/nao-funcionais.md#rnf40) | 5 s no percentil 95, no cenário de referência | ✅ Na validação, em 30/11: percentil 95 de 297 ms e de 251 ms nas duas execuções |
 | [RNF41](../requisitos/nao-funcionais.md#rnf41) | Teste de tarefa com pelo menos 3 participantes por público | ⚠️ Uso pelos usuários da clínica (12/11 e 24/11) e e2e das 3 interações, abaixo do patamar escrito (3 **por público**); ver o [registro do RNF41](entrega-final.md#registro-do-rnf41) |
 | [RNF57](../requisitos/nao-funcionais.md#rnf57) | Foco visível com contorno de pelo menos 2 px nas páginas externas | ✅ Pelos testes e2e (local, no runner) |
 
@@ -76,14 +83,17 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 | RF40, RF63, RF64 | #276, #277, #278 | ☑ | RNF35 L | — |
 | RF41 | #43 | ☑ | RNF36 L | — |
 | RF44 | #226 | ☑ | RNF38, RNF43, RNF56, RNF57, RNF58 L; RNF41 H (com a ressalva acima) | — |
-| RF45 | #280 | ☐ | RNF38, RNF39 L; RNF41 H (com a ressalva acima); **RNF40 P** | A emissão entrou no cenário de referência em 29/11; falta rodar na homologação |
-| RF48 | [#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22) | ☐ | RNF46 L; **RNF47 na validação** (ver [desempenho](#desempenho-na-homologacao)) | — |
-| RF49 | #23 | ☐ | **RNF47 (exportação), RNF48 P** | A exportação em PDF entrou na carga do RNF47 em 29/11; falta rodar na homologação |
+| RF45 | [#280](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/280) | ☑ | RNF37, RNF44 L e registro (revisão do modelo e escopo no MVP); RNF38, RNF39 L; RNF42 por inspeção local (impressão em A4 pelo navegador e celular); RNF43 L (e2e e VoiceOver); RNF41 H (com a ressalva acima); RNF40 H | Verificado na carga completa de 30/11 ([46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306)), depois da [#389](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/389) |
+| RF48 | [#22](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/22) | ☑ | RNF46 L; RNF47 H (ver [desempenho](#desempenho-na-homologacao)) | Verificado na carga completa de 30/11 ([46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306)), depois da [#389](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/389) |
+| RF49 | [#23](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/23) | ☑ | RNF48 L (exportações no registro de acessos, [#384](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/384)); RNF47 H (exportação) | Verificado na carga completa de 30/11 ([46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306)), depois da [#389](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/389) |
 | RF50, RF51, RF53, RF54 | #45, #46, #48, #49 | ☑ | RNF53 H; RNF38, RNF49, RNF50 L | — |
 | RF52 | #47 | ☑ | RNF6, RNF38, RNF56, RNF57, RNF58 L | — |
 | RF55, RF56 | #50, #51 | ☑ | RNF51 H, RNF52 H, RNF53 H (RF55); RNF25 por inspeção local | — |
-| RF57 | #52 | ☐ | RNF51 H; RNF57, RNF58 L; **RNF56 P** | Falta o teste do leitor de tela |
-| RF30 a RF33, RF42, RF43, RF65, RF67, RF68 | #271 a #275, #131, #44, #279, #281, #272, #273 | Em andamento no Ciclo 6 | — | O D4.5 dessas features fecha depois da integração; o RNF27 já tem testes da API no RF67 e no RF68 |
+| RF57 | [#52](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/52) | ☑ | RNF51 H; RNF56 L (e2e e VoiceOver, [#385](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/385)); RNF57, RNF58 L | O D4.5 fechou em 29/11; falta só o termo aprovado pelo Jurídico (R4.4 do DoR) |
+| RF30, RF31, RF32, RF67, RF68 | #271 a #275 | ☑ | RNF27 L | Testes da API da integridade dos registros de evolução |
+| RF40, RF63, RF64 | #276 a #278 | ☑ | RNF35 L | — |
+| RF42, RF43, RF65 | #44, #279, #281 | ☑ | Restrição transversal da CP12, sem RNF próprio | — |
+| RF33 | [#131](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131) | ☑ | RNF51, RNF52 H; RNF31 por registro (testes e inspeção do código); RNF25 por inspeção em banco local (30/11) | A [inspeção do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7261055992) achou uma falha, corrigida na [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382), integrada em 30/11; o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) foi feito depois do merge |
 
 ## Testes de negação por perfil
 

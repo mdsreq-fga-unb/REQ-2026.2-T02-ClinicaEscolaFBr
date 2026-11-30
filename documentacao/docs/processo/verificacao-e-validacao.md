@@ -84,14 +84,17 @@ O aceite de uma feature (D6.1) é registrado com `/aceite` na issue, com a evid�
 
 No Ciclo 6, o protótipo não foi validado antes da construção: a FBr respondeu às dúvidas das regras em 25/11 e, em 27/11, avaliou as telas no sistema, com o código das 14 features já na `development`. A FBr não avaliou cada feature isolada: o `/aceite` de cada uma cita o aceite do conjunto demonstrado ([DF73](../requisitos/decisoes-fbr.md#df73)).
 
-O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quando todos os itens do DoR e do DoD estão marcados na issue. Em 29/11, sete features têm o aceite registrado e ainda não estão em "Aceita", porque falta outro registro:
+O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quando todos os itens do DoR e do DoD estão marcados na issue. Em 29/11, seis features têm o aceite registrado e ainda não estão em "Aceita", porque falta outro registro:
 
 | Feature | Estado na issue | O que falta |
 | --- | --- | --- |
-| RF57 e RF65 | Planejada | O texto do termo de consentimento, com o Jurídico da FBr até 30/11 (R4.4); no RF57, também o registro dos RNFs (D4.5) |
-| RF48 | Código inspecionado | O registro dos RNFs (D4.5) |
-| RF31 e RF45 | Em design | O registro da inspeção de design (D1.8); no RF45, também o dos RNFs (D4.5) |
-| RF33 e RF49 | Em design | Os registros das inspeções de design e de código (D1.8 e D3.2 a D3.7) e dos RNFs (D4.5) |
+| RF57 e RF65 | Planejada | O texto do termo de consentimento, com o Jurídico da FBr até 30/11 (R4.4) |
+| RF48 | Código inspecionado | O RNF47 na carga da validação (D4.5) |
+| RF45 | Código inspecionado | O RNF40 na carga da validação (D4.5) |
+| RF49 | Código inspecionado | O RNF47 na carga da validação (D4.5) |
+| RF33 | Código inspecionado | O registro do RNF25, depois da correção da falha que a inspeção encontrou (D4.5) |
+
+**Atualização em 30/11/2026.** O RF33 chegou a "Aceita": a correção entrou com a [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382), e o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) foi feito na issue. À noite, o RF45, o RF48 e o RF49 também chegaram a "Aceita", com o RNF40 e o RNF47 verificados na carga completa ([46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306)). Ficam duas features com o aceite registrado fora de "Aceita": o RF57 e o RF65, à espera do termo.
 
 Se o Jurídico mudar o texto do termo, a mudança entra numa PR própria, como correção pedida pela FBr (D6.2), e o RF57 e o RF65 recebem um novo `/aceite` na issue.
 

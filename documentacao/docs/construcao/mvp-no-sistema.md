@@ -14,7 +14,7 @@ Cada cartão liga a feature a três coisas:
 
 ## Como acessar { #como-acessar }
 
-Os links das telas levam ao [ambiente de validação](https://validacao.clinica.fbr.edu.br), que tem dados fictícios. A inscrição, a consulta da situação e a declaração de comparecimento são públicas e não pedem conta. As outras telas pedem a conta do perfil indicado no cartão; sem ela, o link leva à tela de entrada.
+Os links das telas levam ao [ambiente de validação](https://validacao.clinica.fbr.edu.br), que tem dados fictícios. As contas de demonstração, uma por perfil, estão em [Acesso ao sistema](../index.md#acesso-ao-sistema), na página inicial. A inscrição, a consulta da situação e a declaração de comparecimento são públicas e não pedem conta. As outras telas pedem a conta do perfil indicado no cartão; sem ela, o link leva à tela de entrada.
 
 O prontuário não tem endereço fixo: ele é aberto a partir de "Meus pacientes" (estagiário) ou de "Meus casos" (supervisor), no paciente escolhido.
 
