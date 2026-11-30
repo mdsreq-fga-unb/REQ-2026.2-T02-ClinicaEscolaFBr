@@ -46,7 +46,7 @@ const CONTAS_DA_CARGA = {
 
 // A contribuição social do ciclo, paga no início do semestre (RF41), para cada
 // paciente em atendimento da massa que ainda não a tem. Sem ela, a partir da 2ª
-// sessão o agendamento é recusado (RF40, Ciclo 6), e a carga do RNF12 mediria só a
+// sessão o agendamento é recusado (RF43, Ciclo 6), e a carga do RNF12 mediria só a
 // recusa. Também completa a massa criada antes do Ciclo 6, sem mexer no resto.
 async function completarPagamentos(db: Db) {
   const resultado = await db.execute(sql`
