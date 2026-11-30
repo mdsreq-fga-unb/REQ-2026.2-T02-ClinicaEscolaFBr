@@ -50,10 +50,10 @@ O **Clínica Escola FBr** digitaliza as etapas permitidas pela regulação — i
 O sistema atende a cinco públicos:
 
 - **Pacientes e responsáveis:** inscrição on-line, consulta da situação da inscrição, confirmação de presença e declaração de comparecimento;
-- **Secretaria:** gestão de inscrições, triagem e fila de espera;
+- **Secretaria:** agendamento e confirmação de sessões, faltas, contribuição social e declarações de comparecimento;
 - **Estagiários:** agendamento, registro de evolução e prontuário;
-- **Supervisores:** acompanhamento e supervisão dos casos;
-- **Coordenação:** indicadores, relatórios e gestão geral da clínica.
+- **Supervisores:** triagem, vínculo do estagiário, validação das evoluções e revisão do relatório final;
+- **Coordenação:** triagem, fila de espera, distribuição dos casos, usuários, indicadores e registro de acessos.
 
 Os requisitos que entram no MVP, e a contagem atualizada, estão em [Priorização e MVP](https://mdsreq-fga-unb.github.io/REQ-2026.2-T02-ClinicaEscolaFBr/requisitos/priorizacao-e-mvp/#1023-definicao-do-mvp).
 
