@@ -270,7 +270,11 @@ describe('Relatório final: elaboração, envio e decisão (RF33)', () => {
       const [linha, ...outras] = await versoes();
       expect(outras).toHaveLength(0);
       expect(linha).toMatchObject({ versao: 1, estado: 'rascunho' });
+      // Cifrado com a chave da aplicação, e não só codificado (RNF51).
       expect(linha.secoesCifradas).not.toContain('redação');
+      expect(decifrar(linha.secoesCifradas, CHAVE_TESTE)).toContain(
+        'Segunda redação.',
+      );
       expect((await ler()).versoes[0].secoes.analise).toBe('Segunda redação.');
       for (const quem of [pessoas.supervisor, pessoas.coordenacao])
         expect((await ler(quem)).versoes).toEqual([]);
@@ -418,7 +422,7 @@ describe('Relatório final: elaboração, envio e decisão (RF33)', () => {
       await enviar().expect(201);
     });
 
-    it('a devolução exige observações; com elas, a versão 1 fica guardada e a 2 é aprovada', async () => {
+    it('a devolução exige observações; com elas, a versão 1 fica guardada e a 2 é aprovada, cifrada no banco (RNF51)', async () => {
       const vazia = await decidir(1, {
         decisao: 'devolver',
         observacoes: ' ',
