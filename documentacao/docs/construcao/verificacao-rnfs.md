@@ -10,7 +10,7 @@ Onde e como cada RNF das features foi verificado no D4.5 do DoD. A página separ
 | **CI: web e e2e** | Vitest e Playwright no runner, com a API e o Postgres do próprio job | Comportamento das telas, teclado, foco e axe. **Não** vale para desempenho |
 | **Leitor de tela** | VoiceOver no runner macOS | Leitura das telas (RNF24 e RNF56) |
 | **Validação** | O ambiente de homologação: mesma VPS, mesmo compose e mesma configuração da produção, com dados fictícios | Desempenho (carga), disponibilidade, cópia de segurança, criptografia e permissões do banco |
-| **Produção** | Ainda não publicada (sobe em 30/11/2026) | Nenhum RNF foi verificado em produção até agora |
+| **Produção** | Publicada em 30/11/2026 ([resultado da publicação](entrega-final.md#resultado-da-publicacao)) | RNF51 (HTTPS e TLS) verificado em 30/11 na [verificação da produção](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46523538453); a primeira cópia de segurança cifrada (RNF53) foi feita no mesmo dia |
 
 **Como o robô conta a evidência.** O Feature Status aceita como evidência todo teste que passa na `development` e cita no nome o RNF e o RF. Só o RNF10, o RNF22, o RNF24, o RNF25, o RNF37, o RNF41, o RNF43, o RNF44, o RNF51, o RNF52 e o RNF56 exigem uma segunda origem (registro `/rnf`, leitor de tela ou carga). O RNF37 exige também o teste da folha montada pelo site, e o registro da revisão do modelo da clínica; o RNF44, o registro da parte da reemissão e da verificação pública, que depende do RF46 e do RF47. Por isso, nas tabelas do robô, um RNF de desempenho ou de usabilidade pode aparecer como verificado só com um teste do runner. A tabela de [situação por feature](#situacao-por-feature) abaixo marca esses casos como **só local**.
 

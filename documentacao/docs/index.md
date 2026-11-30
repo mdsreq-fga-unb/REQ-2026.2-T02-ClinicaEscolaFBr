@@ -14,7 +14,7 @@ Documentação do projeto · versão {{ versao_atual }}
 | Ambiente | Endereço | Para quê |
 | --- | --- | --- |
 | Validação | [validacao.clinica.fbr.edu.br](https://validacao.clinica.fbr.edu.br) | Avaliação e demonstração, com dados fictícios |
-| Produção | [clinica.fbr.edu.br](https://clinica.fbr.edu.br) | O sistema em uso pela Clínica Escola, com os dados reais; sem contas públicas |
+| Produção | [clinica.fbr.edu.br](https://clinica.fbr.edu.br) | O sistema em uso pela Clínica Escola, com os dados reais, no ar desde 30/11/2026; sem contas públicas. A inscrição pública abre quando o termo de consentimento for aprovado pela FBr |
 
 Contas de demonstração da validação, uma por perfil. A inscrição, a consulta da situação e a declaração de comparecimento são públicas e não pedem conta.
 
@@ -211,7 +211,7 @@ A versão 1.6 está registrada com a data do commit (04/09/2026), posterior à d
 </details>
 
 <details class="revision-unit" id="historico-unidade-4" markdown>
-<summary>Unidade 4 — Entrega final · versões 4.0 a 4.63</summary>
+<summary>Unidade 4 — Entrega final · versões 4.0 a 4.64</summary>
 
 | Data       | Versão | Descrição                                                                                                                                 | Autor                                                                     |
 | ---------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
@@ -278,6 +278,7 @@ A versão 1.6 está registrada com a data do commit (04/09/2026), posterior à d
 | 28/11/2026 | 4.51 | Sincronização do catálogo com as issues (#334): as páginas separam a data da última mudança no catálogo ("Catálogo atualizado em") da data em que a publicação leu os estados nas issues ("estados conferidos nas issues em"); em Organização e atualização, como a regressão de um marco é registrada, seguindo a regra da #374 (vale o estado da issue), e a seção "Páginas do histórico e informação vigente" | Gabriel da Cunha Barbaceli |
 | 29/11/2026 | 4.59 | Teste de carga: a emissão da declaração de comparecimento (RF45) entra no cenário de referência, com o limite do RNF40, e a exportação do relatório institucional em PDF (RF49), na carga do RNF47; a massa de carga passa a ter a contribuição social paga de cada paciente em atendimento, exigida para agendar desde o Ciclo 6 (RF43), e completa os pagamentos de uma massa já existente | Gabriel da Cunha Barbaceli |
 | 30/11/2026 | 4.63 | Desempenho dos indicadores (RNF47): a data de Brasília reaproveita o mesmo formatador em vez de criar um a cada chamada, o que custava cerca de 250 ms de processamento por consulta de 12 meses | Joaquim José da Fonseca Viana |
+| 30/11/2026 | 4.64 | Resultado da publicação em produção (30/11): em Entrega final, a seção "Resultado da publicação", com a promoção (#387), a implantação, a conferência dos endereços, a configuração, o HTTPS e TLS (RNF51), a cópia de segurança (RNF53) e o banco; a produção no ar na tabela de entregas da Unidade 4, no "Ciclo 6, marco a marco", nos ambientes da Verificação dos RNFs e no "Acesso ao sistema" da página inicial; slides 9 e 14 da apresentação final com o texto definitivo da produção | Gabriel da Cunha Barbaceli |
 | 26/11/2026 | 4.58 | Teste de carga: o `semear-carga` repõe os casos aguardando distribuição da massa com `REPOR_PENDENTES=sim`, sem mexer no que já existe, para a evidência do RNF12 e do RNF21 poder ser repetida na mesma homologação; a massa passa a um módulo próprio, com testes, e o script recusa a produção pelo `AMBIENTE_APLICACAO` (`producao` ou ausente), mesmo com o `NODE_ENV` sobrescrito no contêiner; na homologação, a carga só grava sobre os pacientes e as contas da massa, para não mexer nos dados de demonstração | Joaquim José da Fonseca Viana |
 
 As versões da Unidade 4 foram registradas primeiro como 3.92 a 3.134 e renumeradas em 27/11/2026 para 4.1 a 4.38, na ordem do número antigo. As PRs, as issues e os commits anteriores à renumeração citam o número antigo. Correspondência: 3.92 = 4.1; 3.93 = 4.2; 3.94 = 4.3; 3.95 = 4.4; 3.96 = 4.5; 3.97 = 4.6; 3.98 = 4.7; 3.99 = 4.8; 3.100 = 4.9; 3.102 = 4.10; 3.103 = 4.11; 3.104 = 4.12; 3.105 = 4.13; 3.106 = 4.14; 3.107 = 4.15; 3.108 = 4.16; 3.109 = 4.17; 3.110 = 4.18; 3.111 = 4.19; 3.112 = 4.20; 3.113 = 4.21; 3.114 = 4.22; 3.115 = 4.23; 3.116 = 4.24; 3.117 = 4.25; 3.118 = 4.26; 3.119 = 4.27; 3.120 = 4.28; 3.121 = 4.29; 3.122 = 4.30; 3.123 = 4.31; 3.124 = 4.32; 3.125 = 4.33; 3.126 = 4.34; 3.129 = 4.35; 3.130 = 4.36; 3.133 = 4.37; 3.134 = 4.38.

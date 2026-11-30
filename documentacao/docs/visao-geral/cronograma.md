@@ -102,6 +102,8 @@ _Situação em 29/11/2026. Os marcos depois do DoR foram replanejados para a pro
 | Publicação em produção | 30/11 | — | Previsto | — |
 | Fechamento e apresentação final | 01/12 | — | Previsto | — |
 
+**Atualização em 30/11/2026.** A publicação em produção foi concluída em 30/11, às 19:02: a [#387](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/387) levou a `development` para a `main`, e a implantação terminou sem erro ([resultado da publicação](../construcao/entrega-final.md#resultado-da-publicacao)). Fica o fechamento, com a apresentação final em 01/12.
+
 ## Pontos de controle por feature
 
 Cada feature passa pelos marcos do FDD, registrados no checklist do [DoR e do DoD](../requisitos/dor-dod.md) da sua issue e acompanhados no [Project](https://github.com/orgs/mdsreq-fga-unb/projects/124). A tabela traz a data-limite de cada marco em cada ciclo de construção. Uma feature que perde um marco é avisada no grupo no mesmo dia, e outro integrante entra em par com o Líder.
