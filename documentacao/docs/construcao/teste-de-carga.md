@@ -5,7 +5,7 @@ Procedimento do teste de desempenho do [RNF12](../requisitos/nao-funcionais.md#r
 ## Cenário de referência
 
 - **Carga:** 30 pessoas da equipe usando o sistema ao mesmo tempo, por 10 minutos, cada uma com a sua conta. Um quarto é coordenação, que lista e distribui casos; um quarto são supervisores, que veem os seus casos e vinculam estagiários; um quarto é secretaria, que consulta a lista de Pacientes e os responsáveis pelo caso, emite a declaração de comparecimento de uma sessão realizada, busca pacientes e agenda sessões; um quarto são estagiários, que abrem "Meus pacientes".
-- **Massa de dados:** dois semestres de operação, com 360 inscrições, 200 pacientes em atendimento e 4.000 sessões, criados pelo `semear-carga`. Cada paciente em atendimento tem a contribuição social do ciclo paga (RF41), porque, desde o Ciclo 6, o agendamento a partir da 2ª sessão exige o pagamento registrado (RF40). Numa massa criada antes disso, rodar o `semear-carga` de novo registra só os pagamentos que faltam.
+- **Massa de dados:** dois semestres de operação, com 360 inscrições, 200 pacientes em atendimento e 4.000 sessões, criados pelo `semear-carga`. Cada paciente em atendimento tem a contribuição social do ciclo paga (RF41), porque, desde o Ciclo 6, o agendamento a partir da 2ª sessão exige o pagamento registrado (RF43). Numa massa criada antes disso, rodar o `semear-carga` de novo registra só os pagamentos que faltam.
 - **Ambiente:** a homologação, com a mesma configuração do servidor de produção.
 
 Na homologação, a carga convive com os dados de demonstração: as gravações (distribuir, vincular, agendar e emitir a declaração) usam só os pacientes e as contas da massa, com "Carga" no nome, e não mexem nos casos preparados para a apresentação.
