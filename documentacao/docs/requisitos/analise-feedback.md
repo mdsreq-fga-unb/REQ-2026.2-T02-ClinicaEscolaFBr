@@ -322,3 +322,23 @@ As decisões já tomadas com a FBr estão no [Registro de Decisões com a FBr](d
 - Declaração de comparecimento digital, com QR Code de validação (RF45, [DF78](decisoes-fbr.md#df78)): pedida na validação final de 27/11/2026, para depois da entrega. Thiago Viana vai confirmar com Robson Araújo se o formato é aceito; o relatório final continua impresso.
 - Inscrição feita pela recepção enquanto o RF3 não existe ([DF13](decisoes-fbr.md#df13)): duas propostas da equipe, levantadas na revisão dos limites do MVP em 26/11/2026 ([Limites do MVP](../produto/solucao-proposta.md#limites-do-mvp)). (a) A secretaria lê o termo de consentimento ([RF57](funcionais.md#rf57)) com a pessoa antes do aceite, que é da pessoa. (b) Quem não tem nenhum e-mail não consegue concluir a inscrição, porque a [DF48](decisoes-fbr.md#df48) torna o e-mail obrigatório. Padrão adotado até a resposta: o formulário continua exigindo o e-mail, e a recepção orienta a pessoa a informar um e-mail que consiga abrir.
 - Limite de uma remarcação a pedido do paciente por ciclo enquanto o RF12 não existe: o sistema não controla esse limite, porque a remarcação é feita cancelando e agendando de novo ([DF10](decisoes-fbr.md#df10)). Proposta da equipe, levantada em 26/11/2026 ([Limites do MVP](../produto/solucao-proposta.md#limites-do-mvp)): a secretaria acompanha o limite e leva à coordenação o pedido de uma segunda remarcação. Padrão adotado até a resposta: essa proposta.
+
+### Propostas da equipe nos requisitos vigentes { #propostas-da-equipe-nos-requisitos-vigentes }
+
+Algumas regras dos requisitos vigentes são propostas da equipe, adotadas enquanto a FBr não responde. A tabela mostra, para cada uma, de onde ela veio, se ela impede a construção da feature e o que muda se a FBr decidir outra coisa. Quando a FBr responde, a regra sai daqui e a resposta entra no [Registro de Decisões com a FBr](decisoes-fbr.md), como Origem do requisito.
+
+| Requisito | Regra adotada até a resposta | De onde veio | Impede a construção? | Se a FBr decidir outra coisa |
+| --- | --- | --- | --- | --- |
+| [RF28](funcionais.md#rf28) | São obrigatórios humor e aparência, conteúdo trabalhado, técnicas utilizadas e plano para a próxima sessão; intervenções e encaminhamentos pode ficar em branco | A ficha "Registro de evolução" ([DF38](decisoes-fbr.md#df38)) não indica quais campos são obrigatórios | Não. Entrou como ressalva no DoR, e a feature foi construída com essa regra e aceita pela FBr | Muda só a validação dos campos e as mensagens; as evoluções já registradas continuam válidas |
+| [RF28](funcionais.md#rf28), [RF30](funcionais.md#rf30) e [RF69](funcionais.md#rf69) | Até 1.000 caracteres por campo da evolução, do complemento e da anamnese | Nenhuma ficha da clínica define limite | Não. Ressalva do DoR | Muda o limite e a mensagem. Com um limite maior, nada já registrado muda; com um menor, ele vale só para os registros novos |
+| [RF69](funcionais.md#rf69) | Para registrar o contrato, o estagiário confirma que a via assinada está guardada na clínica | O "Contrato de Prestação de Serviço" ([DF41](decisoes-fbr.md#df41)) não diz como a guarda é registrada | Não. Ressalva do DoR | A confirmação passa a opcional; os contratos já registrados mantêm a confirmação |
+| [RF69](funcionais.md#rf69) | As regras de desmarcação e de faltas do contrato divergem das validadas no protótipo; valem as da [DF20](decisoes-fbr.md#df20): cancelamento até 1 hora antes e desligamento com 2 faltas no ciclo | O contrato ([DF41](decisoes-fbr.md#df41)), recebido depois da validação do protótipo ([DF20](decisoes-fbr.md#df20)) | Não. O sistema segue a DF20 | Mudam a antecedência do cancelamento ([RF15](funcionais.md#rf15)) e o limite de faltas ([RF35](funcionais.md#rf35) e [RF37](funcionais.md#rf37)) |
+| [RF30](funcionais.md#rf30) | O supervisor do caso registra complemento a qualquer momento, sem prazo | A FBr respondeu que "os supervisores devem poder corrigir a qualquer momento", e a equipe entendeu a resposta como válida para o complemento ([DF68](decisoes-fbr.md#df68)) | Não. O código já segue a regra | O complemento do supervisor passa a ter prazo, como a correção ([RF29](funcionais.md#rf29)) |
+
+Já foram respondidas pela FBr, e por isso não estão na tabela:
+
+- o prazo de correção do supervisor ([RF29](funcionais.md#rf29)), o mesmo do estagiário, confirmado em 25/11/2026 ([DF66](decisoes-fbr.md#df66));
+- a obrigatoriedade da anamnese ([RF69](funcionais.md#rf69)), em que só a queixa principal é obrigatória ([DF61](decisoes-fbr.md#df61)).
+
+O que foi tirado de cada documento da clínica, e o que cada um deixou em aberto, está em [Execução do processo](../visao-geral/execucao-do-processo.md#documentos-analisados).
+
