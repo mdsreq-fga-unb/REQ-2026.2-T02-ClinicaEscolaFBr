@@ -175,9 +175,7 @@ function supervisor() {
       medir("RNF21", "estagiarios_disponiveis"),
     );
     const lista =
-      opcoes.status === 200
-        ? opcoes.json().filter((e) => daMassa(e.nome))
-        : [];
+      opcoes.status === 200 ? opcoes.json().filter((e) => daMassa(e.nome)) : [];
     if (lista.length) {
       const res = http.post(
         `${API}/casos/${semEstagiario[0].casoId}/estagiario`,
