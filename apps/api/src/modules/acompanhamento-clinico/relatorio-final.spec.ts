@@ -282,14 +282,18 @@ describe('Relatório final: consulta, impressão e entrega (RF33)', () => {
       expect(JSON.stringify(daSecretaria)).not.toContain('Detalhar');
     });
 
-    it('para a secretaria, o relatório ainda em revisão não mostra versão', async () => {
-      await inserirVersao(1, 'em_revisao');
-      const resposta = await http()
-        .get(base())
-        .set(como(pessoas.secretaria))
-        .expect(200);
-      expect(resposta.body).toMatchObject({ versoes: [], aprovada: null });
-    });
+    it.each(['rascunho', 'em_revisao', 'devolvido'] as const)(
+      'para a secretaria, o relatório %s tem a mesma resposta do ciclo sem relatório (RNF25)',
+      async (estado) => {
+        await inserirVersao(1, estado);
+        const resposta = await http()
+          .get(base())
+          .set(como(pessoas.secretaria))
+          .expect(200);
+        // A mesma resposta vazia do "caso sem relatório no ciclo", abaixo.
+        expect(resposta.body).toEqual({});
+      },
+    );
 
     it('o estagiário de outro caso é negado, e a tentativa fica no registro de acessos (RF55, RNF52)', async () => {
       await inserirVersao(1, 'aprovado');
