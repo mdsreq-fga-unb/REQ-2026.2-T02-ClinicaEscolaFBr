@@ -88,10 +88,10 @@ O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quand
 
 | Feature | Estado na issue | O que falta |
 | --- | --- | --- |
-| RF57 e RF65 | Planejada | O texto do termo de consentimento, com o Jurídico da FBr até 30/11 (R4.4); no RF57, também o RNF56 com o leitor de tela (D4.5) |
+| RF57 e RF65 | Planejada | O texto do termo de consentimento, com o Jurídico da FBr até 30/11 (R4.4) |
 | RF48 | Código inspecionado | O RNF47 na carga da validação (D4.5) |
 | RF45 | Código inspecionado | O RNF40 na carga da validação (D4.5) |
-| RF49 | Código inspecionado | O RNF47 na carga da validação e o RNF48 (D4.5) |
+| RF49 | Código inspecionado | O RNF47 na carga da validação (D4.5) |
 | RF33 | Código inspecionado | O registro do RNF25, depois da correção da falha que a inspeção encontrou (D4.5) |
 
 Se o Jurídico mudar o texto do termo, a mudança entra numa PR própria, como correção pedida pela FBr (D6.2), e o RF57 e o RF65 recebem um novo `/aceite` na issue.

@@ -216,7 +216,7 @@ O merge na `development` é só um dos itens do marco "Promovida para a versão 
 
 Em 29/11/2026, pelo checklist das issues, 48 das 54 features do MVP estão "Aceitas". As outras 6 têm o código na `development` e o aceite da FBr registrado (D6.1), mas ainda não chegaram a "Aceita":
 
-- o RF33, o RF45, o RF48 e o RF49 estão em "Código inspecionado", porque falta um RNF verificado (D4.5): o RNF25 no RF33, depois da correção da falha que a inspeção encontrou; o RNF40 no RF45 e o RNF47 no RF48 e no RF49, que dependem da carga na validação; e o RNF48 no RF49;
+- o RF33, o RF45, o RF48 e o RF49 estão em "Código inspecionado", porque falta um RNF verificado (D4.5): o RNF25 no RF33, depois da correção da falha que a inspeção encontrou; e o RNF40 no RF45 e o RNF47 no RF48 e no RF49, que dependem da carga na validação;
 - o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pelo Jurídico da FBr (R4.4 do DoR).
 
 ### Ocorrência: DoR registrado depois do código { #ocorrencia-dor-depois-do-codigo }
