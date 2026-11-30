@@ -788,7 +788,7 @@ rfs:
   lider: Maria Clara
   depende: [RF52, RF44]
   issue: 280
-  estado: Código inspecionado
+  estado: Aceita
   origem: [DF70, DF71, DF72, DF78]
 
 - id: RF46
@@ -821,7 +821,7 @@ rfs:
   lider: Gabriel
   depende: [RF37, RF38, RF21]
   issue: 22
-  estado: Código inspecionado
+  estado: Aceita
   entrega: 'parcial no Ciclo 5: até o encerramento por alta (RF68), do Ciclo 6, o atendimento ativo considera só o desligamento por faltas e o fim do vínculo sem um novo vínculo'
 
 - id: RF49
@@ -836,7 +836,7 @@ rfs:
   lider: Gabriel
   depende: [RF48]
   issue: 23
-  estado: Código inspecionado
+  estado: Aceita
 
 - id: RF50
   nome: Autenticar usuário institucional

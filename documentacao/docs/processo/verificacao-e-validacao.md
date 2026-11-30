@@ -94,7 +94,7 @@ O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quand
 | RF49 | Código inspecionado | O RNF47 na carga da validação (D4.5) |
 | RF33 | Código inspecionado | O registro do RNF25, depois da correção da falha que a inspeção encontrou (D4.5) |
 
-**Atualização em 30/11/2026.** O RF33 chegou a "Aceita": a correção entrou com a [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382), e o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) foi feito na issue. Ficam cinco features com o aceite registrado fora de "Aceita".
+**Atualização em 30/11/2026.** O RF33 chegou a "Aceita": a correção entrou com a [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382), e o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) foi feito na issue. À noite, o RF45, o RF48 e o RF49 também chegaram a "Aceita", com o RNF40 e o RNF47 verificados na carga completa ([46513800306](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46513800306)). Ficam duas features com o aceite registrado fora de "Aceita": o RF57 e o RF65, à espera do termo.
 
 Se o Jurídico mudar o texto do termo, a mudança entra numa PR própria, como correção pedida pela FBr (D6.2), e o RF57 e o RF65 recebem um novo `/aceite` na issue.
 
