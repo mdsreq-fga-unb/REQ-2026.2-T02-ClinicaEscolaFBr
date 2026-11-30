@@ -710,6 +710,8 @@ sequenceDiagram
 
 **Telas:** página "Registro de acessos" (`/acessos-prontuario`), no menu da coordenação, com os filtros paciente (busca pelo nome, como a lista de Pacientes do RF22), usuário, data inicial e final e "Filtrar"; a tabela com o selo de cada operação ("Acesso negado" em vermelho, com o ícone de X); "Nenhum acesso encontrado" quando não há resultado; os cartões no celular; e "Você não tem acesso ao registro de acessos" para os outros perfis. Abre com os últimos 30 dias. Protótipo: [prancha 6-2](prototipos.md#rf56).
 
+**Exportações do relatório institucional (RF49, RNF48, 29/11/2026).** O registro de acessos também mostra as exportações do relatório institucional em PDF, gravadas na auditoria geral como `exportar_relatorio_institucional`. Cada uma aparece como "Visualização", com quem exportou, a data e a hora, o perfil da coordenação (só ela exporta), nenhum paciente e o período exportado na descrição. Elas seguem os filtros de usuário, de data e de operação; com o filtro de paciente ou com "Acesso negado", não aparecem. A consulta busca as duas listas até o fim da página pedida e as junta do mais recente ao mais antigo, e o total soma as duas. Da auditoria, só são lidos o usuário, a data e o intervalo.
+
 **Acessibilidade (RNF56 a RNF58):** a tabela tem `caption`; o selo tem o texto da operação, e não só a cor; a contagem do resultado é anunciada com `role="status"`.
 
 **Dados de teste:** uma visualização do estagiário, uma da coordenação, uma evolução registrada, uma sessão marcada como realizada, uma tentativa negada da secretaria e uma num prontuário inexistente; cada filtro sozinho e combinados; um período sem acessos; a resposta conferida sem texto clínico; a secretaria, o supervisor e o estagiário (403).
@@ -3266,7 +3268,7 @@ _Ciclo 6._
 - **Página e paginação.** O PDF é A4 deitado e segue a prancha 9-1: cabeçalho da Clínica Escola, título, intervalo e referência, os quatro cartões, o aviso das vagas quando faltam e a tabela por supervisor. Quando a tabela passa de página, o cabeçalho se repete. O rodapé diz quem exportou e quando, no horário de Brasília. A paginação "Página N de M" fica no canto superior direito.
 - **Acessibilidade.** O PDF é marcado, com o idioma `pt-BR`, o título exibido na janela, os títulos e parágrafos na estrutura, e a tabela com `TH` e `TD`. Molduras, divisórias, paginação e o cabeçalho repetido são artefatos, para o leitor de tela não ler duas vezes. A fonte é a Helvetica padrão do PDF, que não fica embutida no arquivo.
 - **Botão na tela.** "Exportar PDF" usa `aria-disabled` em vez de `disabled`. Assim ele continua acessível pelo Tab e lê a explicação "Consulte um período para exportar o relatório." Ele fica indisponível sem uma consulta exibida, durante uma nova consulta e enquanto o PDF é gerado. A conclusão é anunciada em `role="status"`, e uma recusa mostra o motivo.
-- **Auditoria.** A operação é `exportar_relatorio_institucional`, com o intervalo e a referência usados, sem dado de paciente.
+- **Auditoria.** A operação é `exportar_relatorio_institucional`, com o intervalo e a referência usados, sem dado de paciente. Para a coordenação consultar quem exportou, quando e o período (RNF48), as exportações aparecem no registro de acessos (RF56), como visualização e sem paciente, com a descrição "Exportação do relatório institucional em PDF, período de dd/mm/aaaa a dd/mm/aaaa". A tabela `auditoria` é só de inserção, e nada a apaga, o que atende à guarda mínima de 24 meses.
 
 ## Roteiro da inspeção de design
 
