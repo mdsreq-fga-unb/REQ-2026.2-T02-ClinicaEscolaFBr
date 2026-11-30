@@ -437,6 +437,116 @@ describe('Consultar registro de acessos (RF56)', () => {
     expect(new Set(ids).size).toBe(51);
     expect(ids).toEqual([...ids].sort().reverse());
   });
+  // Exportação do relatório institucional (RF49), como o IndicadoresService grava.
+  const exportacao = async (
+    criadoEm: Date,
+    inicio = '2026-08-01',
+    fim = '2026-08-31',
+  ) => {
+    const [linha] = await db
+      .insert(auditoria)
+      .values({
+        usuarioId: pessoas.coordenacao.id,
+        operacao: 'exportar_relatorio_institucional',
+        entidade: 'indicadores',
+        entidadeId: `${inicio}:${fim}`,
+        dadosNovos: { inicio, fim, referencia: '2026-09-01T02:59:59.999Z' },
+        criadoEm,
+      })
+      .returning();
+    return linha;
+  };
+
+  it('mostra as exportações do relatório institucional com quem exportou, quando e o período, entre os acessos (RF49, RNF48)', async () => {
+    const antes = await evento({ criadoEm: new Date('2026-11-14T12:00:00Z') });
+    const pdf = await exportacao(new Date('2026-11-14T13:00:00Z'));
+    const depois = await evento({ criadoEm: new Date('2026-11-14T14:00:00Z') });
+    // Outra operação da auditoria geral não entra.
+    await db.insert(auditoria).values({
+      usuarioId: pessoas.coordenacao.id,
+      operacao: 'alterar_valor_contribuicao',
+      entidade: 'parametros',
+      criadoEm: new Date('2026-11-14T13:30:00Z'),
+    });
+    const corpo = (
+      await http().get('/acessos-prontuario').set(como()).expect(200)
+    ).body;
+    expect(corpo.total).toBe(3);
+    expect(corpo.acessos.map((r: { id: string }) => r.id)).toEqual([
+      depois.id,
+      pdf.id,
+      antes.id,
+    ]);
+    expect(corpo.acessos[1]).toEqual({
+      id: pdf.id,
+      dataHora: '2026-11-14T13:00:00.000Z',
+      usuario: 'Pessoa coordenacao',
+      perfil: 'coordenacao',
+      paciente: null,
+      operacao: 'visualizacao',
+      descricao:
+        'Exportação do relatório institucional em PDF, período de 01/08/2026 a 31/08/2026',
+    });
+  });
+
+  it('filtra as exportações por quem exportou, pelo período e pela operação, e as tira do filtro de paciente (RF49, RNF48)', async () => {
+    const pdf = await exportacao(new Date('2026-11-14T13:00:00Z'));
+    const ids = async (query: Record<string, string>) =>
+      (
+        await http()
+          .get('/acessos-prontuario')
+          .query(query)
+          .set(como())
+          .expect(200)
+      ).body.acessos.map((r: { id: string }) => r.id);
+    expect(await ids({ operacao: 'visualizacao' })).toEqual([pdf.id]);
+    expect(await ids({ operacao: 'criacao' })).toEqual([]);
+    expect(await ids({ operacao: 'acesso_negado' })).toEqual([]);
+    expect(await ids({ usuarioId: pessoas.coordenacao.id })).toEqual([pdf.id]);
+    expect(await ids({ usuarioId: pessoas.estagiario.id })).toEqual([]);
+    expect(await ids({ usuario: 'coordenacao' })).toEqual([pdf.id]);
+    expect(await ids({ usuario: 'secretaria' })).toEqual([]);
+    expect(await ids({ inicio: '2026-11-14', fim: '2026-11-14' })).toEqual([
+      pdf.id,
+    ]);
+    expect(await ids({ inicio: '2026-11-15' })).toEqual([]);
+    expect(await ids({ fim: '2026-11-13' })).toEqual([]);
+    expect(await ids({ paciente: 'Ana' })).toEqual([]);
+    expect(await ids({ pacienteId })).toEqual([]);
+  });
+
+  it('pagina as exportações junto com os acessos, do mais recente ao antigo, sem repetir nem pular (RF49, RNF48)', async () => {
+    const base = new Date('2026-11-14T13:00:00Z').getTime();
+    await db.insert(acessosProntuario).values(
+      Array.from({ length: 40 }, (_, i) => ({
+        prontuarioId,
+        usuarioId: pessoas.estagiario.id,
+        perfil: 'estagiario' as const,
+        operacao: 'consultar_prontuario',
+        permitido: true,
+        criadoEm: new Date(base + i * 2 * 60_000),
+      })),
+    );
+    for (let i = 0; i < 20; i++)
+      await exportacao(new Date(base + (i * 4 + 1) * 60_000));
+    const a = (await http().get('/acessos-prontuario').set(como()).expect(200))
+      .body;
+    const b = (
+      await http().get('/acessos-prontuario?pagina=2').set(como()).expect(200)
+    ).body;
+    expect(a.total).toBe(60);
+    expect(b.total).toBe(60);
+    expect(a.acessos).toHaveLength(50);
+    expect(b.acessos).toHaveLength(10);
+    const linhas = [...a.acessos, ...b.acessos] as {
+      id: string;
+      dataHora: string;
+    }[];
+    expect(new Set(linhas.map((r) => r.id)).size).toBe(60);
+    const horas = linhas.map((r) => r.dataHora);
+    expect(horas).toEqual([...horas].sort().reverse());
+  });
+
   it('preserva o perfil do momento do acesso, mesmo após alteração ou desativação do usuário', async () => {
     await evento();
     await db
