@@ -140,7 +140,7 @@ for (const largura of [320, 360, 768, 1024, 1366, 1920]) {
       .getByRole("link", { name: "Registro de acessos", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Registro de acessos ao prontuário" }),
+      page.getByRole("heading", { name: "Registro de acessos", exact: true }),
     ).toBeVisible();
     const filtrar = page.getByRole("button", { name: "Filtrar", exact: true });
     await expect(filtrar).toBeEnabled();
@@ -151,9 +151,9 @@ for (const largura of [320, 360, 768, 1024, 1366, 1920]) {
     ).toBeVisible();
     const lista =
       largura < 1024
-        ? page.getByRole("list", { name: "Acessos ao prontuário" })
+        ? page.getByRole("list", { name: "Registro de acessos" })
         : page.getByRole("table", {
-            name: "Registro de acessos ao prontuário",
+            name: "Registro de acessos",
           });
     for (const operacao of [
       "Visualização",
