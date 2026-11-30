@@ -25,7 +25,7 @@
 #   entrega: observação sobre a entrega (por exemplo, entrega parcial)
 #   origem: decisões com a FBr (DF) que fundamentam o requisito
 
-atualizado_em: 29/11/2026
+atualizado_em: 30/11/2026
 
 cps:
   CP1: Inscrição on-line
@@ -583,7 +583,7 @@ rfs:
   lider: Luís Henrique
   depende: [RF28, RF32]
   issue: 131
-  estado: Código inspecionado
+  estado: Aceita
   origem: [DF04, DF12, DF23, DF36, DF42, DF54, DF71]
 
 - id: RF34

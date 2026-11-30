@@ -88,7 +88,7 @@ Execuções do [teste de carga](teste-de-carga.md) contra a validação (`api.va
 | RF30, RF31, RF32, RF67, RF68 | #271 a #275 | ☑ | RNF27 L | Testes da API da integridade dos registros de evolução |
 | RF40, RF63, RF64 | #276 a #278 | ☑ | RNF35 L | — |
 | RF42, RF43, RF65 | #44, #279, #281 | ☑ | Restrição transversal da CP12, sem RNF próprio | — |
-| RF33 | [#131](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131) | ☐ | RNF51, RNF52 H; RNF31 por registro (testes e inspeção do código); **RNF25 P** | A [inspeção do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7261055992) achou uma falha, corrigida na [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382); o registro entra depois do merge |
+| RF33 | [#131](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131) | ☑ | RNF51, RNF52 H; RNF31 por registro (testes e inspeção do código); RNF25 por inspeção em banco local (30/11) | A [inspeção do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7261055992) achou uma falha, corrigida na [#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382), integrada em 30/11; o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) foi feito depois do merge |
 
 ## Testes de negação por perfil
 

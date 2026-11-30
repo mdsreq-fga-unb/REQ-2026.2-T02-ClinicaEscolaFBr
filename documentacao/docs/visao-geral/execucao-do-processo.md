@@ -219,6 +219,8 @@ Em 29/11/2026, pelo checklist das issues, 48 das 54 features do MVP estão "Acei
 - o RF33, o RF45, o RF48 e o RF49 estão em "Código inspecionado", porque falta um RNF verificado (D4.5): o RNF25 no RF33, depois da correção da falha que a inspeção encontrou; e o RNF40 no RF45 e o RNF47 no RF48 e no RF49, que dependem da carga na validação;
 - o RF57 e o RF65 estão em "Planejada", porque o termo de consentimento ainda não foi aprovado pelo Jurídico da FBr (R4.4 do DoR).
 
+**Atualização em 30/11/2026.** O RF33 chegou a "Aceita" na issue, com o [registro do RNF25](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/131#issuecomment-7283657132) depois da integração da correção ([#382](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/382)). São 49 das 54 features em "Aceita". Continuam fora o RF45, o RF48 e o RF49, que dependem da carga na validação, e o RF57 e o RF65, que dependem do termo.
+
 ### Ocorrência: DoR registrado depois do código { #ocorrencia-dor-depois-do-codigo }
 
 O DoR deve ser aprovado antes da construção. Quando isso não acontece, a ocorrência fica registrada na issue e no cronograma, com o tratamento, e a feature não é dada como pronta antes do tempo.
