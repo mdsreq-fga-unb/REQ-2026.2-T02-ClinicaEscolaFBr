@@ -8,6 +8,8 @@ Procedimento do teste de desempenho do [RNF12](../requisitos/nao-funcionais.md#r
 - **Massa de dados:** dois semestres de operação, com 360 inscrições, 200 pacientes em atendimento e 4.000 sessões, criados pelo `semear-carga`. Cada paciente em atendimento tem a contribuição social do ciclo paga (RF41), porque, desde o Ciclo 6, o agendamento a partir da 2ª sessão exige o pagamento registrado (RF43). Numa massa criada antes disso, rodar o `semear-carga` de novo registra só os pagamentos que faltam.
 - **Ambiente:** a homologação, com a mesma configuração do servidor de produção.
 
+Na homologação, a carga convive com os dados de demonstração: as gravações (distribuir, vincular, agendar e emitir a declaração) usam só os pacientes e as contas da massa, com "Carga" no nome, e não mexem nos casos preparados para a apresentação.
+
 Cada operação tem o seu limite: o RNF só passa se **todas** as operações dele ficarem abaixo do limite no percentil 95 e tiverem acontecido durante a carga, e se pelo menos 99% das verificações das respostas passarem. Sem essa última condição, respostas de erro rápidas puxariam o percentil 95 para baixo. As gravações seguem um ritmo calculado pela duração, para os 160 casos pendentes durarem os 10 minutos inteiros: cada pessoa da coordenação distribui no máximo um caso por intervalo, e cada supervisor vincula no mesmo ritmo.
 
 As operações medidas são as que existem hoje:
@@ -37,8 +39,18 @@ Depois do cenário de referência, o mesmo workflow roda o RNF47 sobre a mesma m
 1. **Prepare a homologação.** No servidor de homologação, de `apps/api`, depois do build:
 
     ```bash
-    AMBIENTE_DE_TESTE=sim DATABASE_URL=<banco da homologação> CHAVE_DADOS=<a da homologação> SENHA_CARGA=<senha> node dist/scripts/semear-carga.js
+    AMBIENTE_DE_TESTE=sim AMBIENTE_APLICACAO=validacao DATABASE_URL=<banco da homologação> CHAVE_DADOS=<a da homologação> SENHA_CARGA=<senha> node dist/scripts/semear-carga.js
     ```
+
+    As gravações da carga (distribuir e vincular) consomem os 160 casos que aguardam distribuição, e o `semear-carga` não repete a massa que já existe. Para repetir a evidência na mesma homologação, reponha os pendentes antes, com `REPOR_PENDENTES=sim`: ele cria só inscrições novas, com a prioridade e o caso aguardando distribuição, até voltar aos 160, sem mexer no que já existe e sem precisar da `SENHA_CARGA`. Na VPS, dentro do contêiner da API, que já tem o `DATABASE_URL` e a `CHAVE_DADOS` do ambiente:
+
+    ```bash
+    # Confira antes que o contêiner é o da validação: tem de responder "validacao".
+    docker exec api-<uuid> printenv AMBIENTE_APLICACAO
+    docker exec -e AMBIENTE_DE_TESTE=sim -e REPOR_PENDENTES=sim -e NODE_ENV=test api-<uuid> node dist/scripts/semear-carga.js
+    ```
+
+    O script recusa o contêiner da produção pelo `AMBIENTE_APLICACAO` (`producao` ou ausente), mesmo com o `NODE_ENV` sobrescrito. Fora do contêiner, contra um banco de teste, passe `AMBIENTE_APLICACAO=validacao` ou `desenvolvimento` junto do `AMBIENTE_DE_TESTE=sim`.
 
 2. **Configure o segredo `SENHA_CARGA`** no repositório (Settings → Secrets → Actions), com a mesma senha.
 3. **Rode o workflow "Carga"** na `development` (aba Actions, "Run workflow"):
