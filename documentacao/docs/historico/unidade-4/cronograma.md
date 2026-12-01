@@ -46,7 +46,7 @@ Os entregáveis do plano da Unidade 4, com onde está cada um no site. A situaç
 | Feedback final do cliente (gravação) | [Validação final com a FBr (27/11)](reunioes.md#validacao-final-com-a-fbr-2711), com o vídeo e a ata | Feito em 27/11: aceite da FBr ([DF73](../../requisitos/decisoes-fbr.md#df73)) |
 | Cronograma (evidências de execução) | [Cronograma geral](../../visao-geral/cronograma.md) e esta página | Fechamentos dos Ciclos 3 a 6 registrados |
 | Site do projeto (GitHub Pages) | Este site | Publicado a cada merge na `development` |
-| Vídeo de apresentação das entregas | — | Em edição |
+| Vídeo de apresentação das entregas | [Vídeo de Apresentação da Unidade 4](index.md#video-de-apresentacao-da-unidade-4) | Publicado em 30/11, no próprio site (29 min 41 s) |
 
 ## Issues do professor da Unidade 3 { #issues-do-professor }
 
