@@ -98,6 +98,8 @@ O aceite (D6.1) não é o estado da feature. O estado só chega a "Aceita" quand
 
 Se o Jurídico mudar o texto do termo, a mudança entra numa PR própria, como correção pedida pela FBr (D6.2), e o RF57 e o RF65 recebem um novo `/aceite` na issue.
 
+**Atualização em 30/11/2026.** A FBr adotou a versão 1.0 do termo sem esperar o Jurídico ([DF79](../requisitos/decisoes-fbr.md#df79)), e ela entra pela [#390](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/390). Com a 1.0 integrada à `development`, o R4.4 do RF57 e do RF65 pode ser marcado. O Jurídico da UP10 revisa o texto em paralelo, e ajustes entram como versão 1.1, como descrito acima.
+
 ### Regras ainda propostas pela equipe { #regras-propostas-pela-equipe }
 
 Uma regra que a FBr ainda não decidiu fica nas [pendências de validação](../requisitos/analise-feedback.md#pendencias-de-validacao-com-a-fbr) com o **padrão adotado até a resposta**, que é o resultado provisório da verificação interna. No requisito, ela aparece como "proposta da equipe", e não ganha uma DF. Quando a FBr responde, a regra vira uma DF, sai das pendências e o requisito passa a citar a decisão. Se a resposta muda o padrão adotado, a correção entra numa PR própria, como as do RF56, do RF1 e do RF2 depois da validação final.

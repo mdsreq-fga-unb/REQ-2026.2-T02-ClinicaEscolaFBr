@@ -975,8 +975,8 @@ export function FormularioInscricao({ aberta = true }: { aberta?: boolean }) {
                         />
                         <span>
                           {menor
-                            ? `Sou o responsável legal de ${valores.nomeCompleto}, li este termo e concordo com o tratamento dos dados pessoais e de saúde dele pela Clínica Escola da FBr, para as finalidades descritas.`
-                            : "Li este termo e concordo com o tratamento dos meus dados pessoais e de saúde pela Clínica Escola da FBr, para as finalidades descritas."}
+                            ? `Declaro que sou o responsável legal de ${valores.nomeCompleto}. Li e entendi este termo e concordo, de forma específica e destacada, com o tratamento dos dados pessoais e de saúde dele ou dela pela Clínica Escola de Psicologia da Faculdade Brasília, mantida pela UP10 Educacional Ltda., para as finalidades descritas.`
+                            : "Li e entendi este termo. Concordo, de forma específica e destacada, com o tratamento dos meus dados pessoais e dos meus dados de saúde pela Clínica Escola de Psicologia da Faculdade Brasília, mantida pela UP10 Educacional Ltda., para as finalidades descritas."}
                         </span>
                       </label>
                       {erroDoCampo("aceiteTermo") && (

@@ -102,6 +102,8 @@ _Situação em 29/11/2026. Os marcos depois do DoR foram replanejados para a pro
 | Publicação em produção | 30/11 | — | Previsto | — |
 | Fechamento e apresentação final | 01/12 | — | Previsto | — |
 
+**Atualização em 30/11/2026.** A publicação em produção foi concluída em 30/11, às 19:02: a [#387](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/387) levou a `development` para a `main`, e a implantação terminou sem erro ([resultado da publicação](../construcao/entrega-final.md#resultado-da-publicacao)). Fica o fechamento, com a apresentação final em 01/12.
+
 ## Pontos de controle por feature
 
 Cada feature passa pelos marcos do FDD, registrados no checklist do [DoR e do DoD](../requisitos/dor-dod.md) da sua issue e acompanhados no [Project](https://github.com/orgs/mdsreq-fga-unb/projects/124). A tabela traz a data-limite de cada marco em cada ciclo de construção. Uma feature que perde um marco é avisada no grupo no mesmo dia, e outro integrante entra em par com o Líder.
@@ -225,6 +227,8 @@ Hoje, as features do ciclo estão "Aceita" na issue e no catálogo, com duas exc
 - o **RF57** ([#52](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/issues/52)) está em "Planejada", porque o termo de consentimento ainda não foi aprovado pela FBr (R4.4).
 
 **Atualização em 29/11/2026.** O RF27 chegou a "Aceita" na issue em 27/11, depois da alta (RF68) e do relatório final (RF33), integrados em 26/11. Continua fora de "Aceita" só o RF57, à espera da aprovação do termo pelo Jurídico da FBr (R4.4).
+
+**Atualização em 30/11/2026.** À noite, a FBr adotou a versão 1.0 do termo de consentimento ([DF79](../requisitos/decisoes-fbr.md#df79)). Ela entra pela [#390](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/390); com ela integrada, o R4.4 do RF57 e do RF65 pode ser marcado.
 
 ### Ciclo 5 (fechado em 17/11/2026)
 

@@ -59,4 +59,15 @@ Reunião gravada de validação final com a Clínica Escola FBr, em 27/11/2026, 
 
 ## Vídeo de Apresentação da Unidade 4
 
+<div class="video-container">
+  <video controls preload="metadata" title="Apresentação final da Unidade 4 — Clínica Escola FBr (01/12/2026)">
+    <source src="../../assets/videos/apresentacao-final-unidade-4.mp4" type="video/mp4">
+    Seu navegador não reproduz vídeo. <a href="../../assets/videos/apresentacao-final-unidade-4.mp4">Abra o arquivo do vídeo</a>.
+  </video>
+</div>
+
+Apresentação final da equipe (29 min 41 s): os slides sobre como o MVP foi construído, as 12 cenas no sistema, na ordem da jornada do paciente, e o resultado da unidade. As cenas foram gravadas na validação, com dados fictícios.
+
+▶ **[Abrir o vídeo em outra aba](../../assets/videos/apresentacao-final-unidade-4.mp4)**
+
 Os slides da apresentação estão em [PDF](../../assets/unidade-4/apresentacao-unidade-4.pdf){ target="_blank" rel="noopener" }.

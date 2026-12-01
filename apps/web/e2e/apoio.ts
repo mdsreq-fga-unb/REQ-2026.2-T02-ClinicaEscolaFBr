@@ -105,7 +105,7 @@ export async function criarCasoTriado(
       historicoRelevante: "Histórico fictício",
       confirmado: true,
       aceiteTermo: true,
-      versaoTermo: "0.1",
+      versaoTermo: "1.0",
       chaveEnvio: randomUUID(),
     },
   });

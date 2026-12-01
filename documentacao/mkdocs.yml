@@ -182,7 +182,7 @@ nav:
       - Arquitetura técnica: construcao/arquitetura.md
       - Projeto das features: construcao/projeto-features.md
       - Protótipos: construcao/prototipos.md
-      - Termo de consentimento (versão 0.1): construcao/termo-consentimento.md
+      - Termo de consentimento: construcao/termo-consentimento.md
       - Implantação e operação:
           - Implantação e segurança: construcao/implantacao.md
           - Cópia de segurança e restauração: construcao/copia-de-seguranca.md
