@@ -119,6 +119,7 @@ describe('RF65 — revogação e integrações', () => {
   async function criar(
     situacao: SituacaoCaso = 'aguardando_distribuicao',
     menor = false,
+    versao = '0.1',
   ) {
     numero++;
     const [i] = await db
@@ -133,7 +134,7 @@ describe('RF65 — revogação e integrações', () => {
         estadoCivil: 'solteiro',
         canalPreferencial: 'email',
         email: 'paciente@example.test',
-        versaoTermoAceita: '0.1',
+        versaoTermoAceita: versao,
         termoAceitoEm: new Date(),
         aceitePeloResponsavel: menor,
       })
@@ -285,6 +286,14 @@ describe('RF65 — revogação e integrações', () => {
     const { i } = await criar();
     app.get(ConfigService).set('AMBIENTE_APLICACAO', 'producao');
     await post(i.id).send(corpo).expect(403);
+  });
+  it('aceite da versão 1.0, aprovada pela FBr, pode ser revogado em produção (DF79)', async () => {
+    const { i } = await criar('aguardando_distribuicao', false, '1.0');
+    app.get(ConfigService).set('AMBIENTE_APLICACAO', 'producao');
+    const r = await post(i.id).send(corpo).expect(201);
+    expect(r.body.situacao).toBe('cancelado_por_revogacao');
+    const [revogacao] = await db.select().from(revogacoesConsentimento);
+    expect(revogacao.versaoTermo).toBe('1.0');
   });
   it('revogação não afeta nova inscrição independente', async () => {
     const primeira = await criar();

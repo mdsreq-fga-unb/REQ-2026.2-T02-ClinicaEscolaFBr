@@ -8,7 +8,7 @@ import {
 import { focoVisivel, semViolacoes, tabAte } from "./apoio";
 
 for (const largura of [320, 360, 768, 1024, 1366, 1920]) {
-  test(`RF57: termo provisório, aceite destacado e comprovante em ${largura}px (RNF56, RNF57, RNF58)`, async ({
+  test(`RF57: termo 1.0, aceite destacado e comprovante em ${largura}px (RNF56, RNF57, RNF58)`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width: largura, height: 900 });
@@ -17,9 +17,7 @@ for (const largura of [320, 360, 768, 1024, 1366, 1920]) {
     await continuar(page);
     await preencherTriagem(page);
     await continuar(page);
-    await expect(
-      page.getByText("Versão 0.1 (provisória)", { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText("Versão 1.0", { exact: true })).toBeVisible();
     await expect(page.locator("#aceiteTermo")).toBeEnabled();
     await expect(page.locator("#confirmado")).not.toBeChecked();
     await expect(page.locator("#aceiteTermo")).not.toBeChecked();
@@ -82,7 +80,7 @@ for (const largura of [320, 360, 768, 1024, 1366, 1920]) {
     expect(envios[0]).toMatchObject({
       confirmado: true,
       aceiteTermo: true,
-      versaoTermo: "0.1",
+      versaoTermo: "1.0",
     });
     await expect(
       page.getByRole("heading", { name: "Inscrição recebida" }),
@@ -137,7 +135,7 @@ for (const largura of [320, 1366]) {
       termo.getByText(/O aceite on-line não substitui a autorização/),
     ).toBeVisible();
     const caixa = page.getByRole("checkbox", {
-      name: /Sou o responsável legal de Pessoa Fictícia E2E/,
+      name: /Declaro que sou o responsável legal de Pessoa Fictícia E2E/,
     });
     await expect(caixa).not.toBeChecked();
     await expect(caixa).toBeEnabled();

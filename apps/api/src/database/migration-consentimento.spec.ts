@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 describe('RF57: migration depois das do RF7, do RF52, do RF25 e do RF27', () => {
-  it('preserva inscrições legadas sem presumir aceite e impede alterar a versão publicada', async () => {
+  it('preserva inscrições legadas sem presumir aceite, impede alterar a versão publicada e publica a 1.0 (DF79)', async () => {
     const db = new PGlite({ extensions: { btree_gist } });
     const pasta = resolve(__dirname, '../../../../packages/database/drizzle');
     const aplicar = async (tag: string) => {
@@ -78,8 +78,39 @@ describe('RF57: migration depois das do RF7, do RF52, do RF25 e do RF27', () => 
         ),
         'utf8',
       );
-      for (const topico of termo.topicos)
-        expect(documento.replace(/\r\n/g, '\n')).toContain(topico.corpo);
+      const texto = documento.replace(/\r\n/g, '\n');
+      for (const topico of termo.topicos) expect(texto).toContain(topico.corpo);
+      // A 1.0 entra ao lado da 0.1, que continua igual, e fica fiel ao documento.
+      await aplicar('0033_termo_versao_1_0');
+      const versoes = (
+        await db.query<{
+          versao: string;
+          provisoria: boolean;
+          introducao: string;
+          topicos: { titulo: string; corpo: string }[];
+        }>('select * from versoes_termo order by vigente_desde')
+      ).rows;
+      expect(versoes.map((v) => [v.versao, v.provisoria])).toEqual([
+        ['0.1', true],
+        ['1.0', false],
+      ]);
+      expect(versoes[0]).toEqual(termo);
+      const vigente = versoes[1];
+      expect(vigente.topicos.map((t) => t.titulo)).toEqual([
+        '1. O que coletamos',
+        '2. Para que usamos e com que base legal',
+        '3. Quem pode ver e com quem compartilhamos',
+        '4. Por quanto tempo guardamos',
+        '5. Seus direitos e como desistir',
+      ]);
+      expect(vigente.topicos[0].corpo).toContain(
+        'nome e telefone e, se você quiser informar, o grau de parentesco',
+      );
+      for (const trecho of [
+        vigente.introducao,
+        ...vigente.topicos.map((t) => t.corpo),
+      ])
+        expect(texto).toContain(trecho);
     } finally {
       await db.close();
     }

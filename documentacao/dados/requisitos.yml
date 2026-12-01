@@ -950,7 +950,7 @@ rfs:
   lider: Jônatas
   issue: 52
   estado: Planejada
-  origem: [DF44, DF47, DF63, DF74]
+  origem: [DF44, DF47, DF63, DF74, DF79]
 
 - id: RF65
   nome: Registrar revogação do consentimento
@@ -965,7 +965,7 @@ rfs:
   depende: [RF57, RF52]
   issue: 281
   estado: Planejada
-  origem: [DF74]
+  origem: [DF74, DF79]
 
 - id: RF58
   nome: Listar casos elegíveis para continuidade entre semestres
@@ -1852,6 +1852,11 @@ decisoes:
   data: 27/11/2026
   fonte: reunião de validação final com a FBr
   decisao: A declaração de comparecimento pode ser entregue em formato digital, com os dados do supervisor e um QR Code que leve a uma página do sistema que confirma que o documento foi gerado pela FBr, para economizar papel; o conselho permite. O relatório final continua impresso e assinado presencialmente, porque vai para perícia e judiciário. Pedido por Thiago Viana, que vai confirmar com Robson Araújo; fica para depois da entrega de 01/12/2026.
+
+- id: DF79
+  data: 30/11/2026
+  fonte: e-mail de Thiago Viana à equipe
+  decisao: A FBr adota o Termo de Consentimento e Aviso de Privacidade como versão 1.0, em vigor desde 30/11/2026 e não provisória, e pede que ele seja publicado no sistema e que a inscrição pública seja aberta. A controladora dos dados é a UP10 Educacional Ltda., mantenedora da FBr, e a base legal fica combinada, como decidido em 27/11 (DF74). O grau de parentesco do contato de emergência fica opcional. Os pedidos sobre dados vão para suporte@fbr.edu.br, e o encarregado é Thiago Cardoso Viana. As inscrições que não viram atendimento são guardadas por 2 anos depois da saída da fila. O Jurídico da UP10 revisa o termo em paralelo; ajustes que ele pedir entram como versão 1.1, numa nova migration, preservando os aceites da 1.0.
 
 conjuntos:
 - area: Inscrição no atendimento

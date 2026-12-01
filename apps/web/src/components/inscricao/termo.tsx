@@ -79,7 +79,10 @@ export function Termo({
         {aviso}
         {termo ? (
           <>
-            <p>{termo.introducao}</p>
+            {/* A margem dos parágrafos é zerada na página; o gap separa os da introdução. */}
+            <div className="flex flex-col gap-3">
+              <Texto corpo={termo.introducao} />
+            </div>
             <p className="ui-dica flex items-start gap-2">
               <Info
                 aria-hidden

@@ -188,3 +188,19 @@ A produção sai da `main`, com a aprovação do Joaquim ou do Gabriel no ambien
 
 - Registre o link da execução do workflow e o resultado da conferência numa ata.
 - Comente `/rnf RNF51 <link>` e `/rnf RNF52 <link>` nas issues que têm esses RNFs ([Evidência do RNF51 e do RNF52](implantacao.md#evidencia-do-rnf51-e-do-rnf52-no-d45)).
+
+### Resultado da publicação (30/11/2026) { #resultado-da-publicacao }
+
+A produção está no ar em [clinica.fbr.edu.br](https://clinica.fbr.edu.br), com a API em `api.clinica.fbr.edu.br`, desde 30/11/2026. O registro completo está no [relato do Joaquim na #387](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/387#issuecomment-7293363347).
+
+| Passo | Resultado |
+| --- | --- |
+| Promoção para a `main` | [#387](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/387), revisada e aprovada pelo Joaquim, mesclada em 30/11, às 19:00 (`ccc1296`) |
+| Implantação | Ambiente `producao` aprovado pelo Joaquim às 19:02; a [implantação](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46522836553) terminou sem erro. O `migrador` aplicou as 33 migrações e as permissões do `clinica_app`, e os contêineres `banco`, `api` e `web` ficaram saudáveis |
+| Conferência dos endereços | `/health` responde com a versão `ccc1296`; o site, a entrada e a página de inscrição respondem; os cabeçalhos HSTS, `X-Frame-Options: DENY` e `frame-ancestors 'none'` estão presentes |
+| Configuração | `AMBIENTE_APLICACAO=producao`, com a prioridade de CPU e o limite de memória da validação. A inscrição pública mostra "As inscrições pela internet ainda não estão abertas", porque o termo de consentimento ainda é provisório (R4.4 do RF57 e do RF65) |
+| HTTPS e TLS (RNF51) | A [verificação da produção](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/actions/runs/46523538453) passou para os dois endereços: HTTP redireciona para HTTPS, TLS 1.2 ou superior aceito, TLS 1.0 e 1.1 recusados e certificados válidos |
+| Cópia de segurança (RNF53) | A primeira cópia cifrada da produção foi feita e enviada ao Drive; o cron da VPS faz a cópia da produção todo dia às 3h de Brasília e a envia às 3h15 |
+| Banco | Começa sem usuários e sem inscrições. A primeira conta da coordenação, do Robson, da Clínica Escola, foi criada pelo Joaquim em 30/11 ([Primeira conta da coordenação](implantacao.md#primeira-conta-da-coordenacao)); o convite vale até 03/12, às 20:50. Com ela, a coordenação cadastra o restante da equipe |
+
+**Atualização em 30/11/2026, à noite.** A FBr adotou a versão 1.0 do termo de consentimento ([DF79](../requisitos/decisoes-fbr.md#df79)), não provisória, sem esperar a revisão do Jurídico da UP10, que segue em paralelo. A versão entra pela migration `0033_termo_versao_1_0` ([#390](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/390)). Na próxima publicação, o `migrador` aplica a 0033 e a API aceita inscrições com a 1.0 em produção; a inscrição pública abre quando o Joaquim mudar `INSCRICAO_ABERTA` para `true` no Coolify da produção e reiniciar o recurso ([Inscrição pública](implantacao.md#configuracao)). Depois disso, a FBr faz uma inscrição de teste e confere o termo na tela, como pediu.

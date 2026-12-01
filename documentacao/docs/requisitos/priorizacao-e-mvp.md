@@ -199,7 +199,7 @@ O MVP foi construído em parcelas, nos Ciclos 3 a 6. Esta seção mostra o que c
 | Passo | Features | Perfil | Integrada em | Verificação de ponta a ponta |
 | --- | --- | --- | --- | --- |
 | Inscrição on-line e comprovante | [RF1](funcionais.md#rf1), [RF2](funcionais.md#rf2) | Paciente ou responsável | Ciclo 3 (27/10) | e2e `ciclo-3.spec.ts` ("a inscrição pública entra na API com número e data") e `inscricao.spec.ts` |
-| Consentimento do termo | [RF57](funcionais.md#rf57) | Paciente ou responsável | Ciclo 4 (14/11) | e2e `rf57.spec.ts`; termo provisório até a aprovação da FBr |
+| Consentimento do termo | [RF57](funcionais.md#rf57) | Paciente ou responsável | Ciclo 4 (14/11) | e2e `rf57.spec.ts`; termo 1.0, adotado pela FBr em 30/11/2026 ([DF79](decisoes-fbr.md#df79)) |
 | Triagem e prioridade clínica | [RF4](funcionais.md#rf4), [RF6](funcionais.md#rf6) | Coordenação | Ciclo 3 (28/10) | e2e `ciclo-3.spec.ts` ("a coordenação registra a prioridade clínica na triagem") |
 | Fila de espera | [RF7](funcionais.md#rf7) | Coordenação | Ciclo 4 (09/11) | e2e `rf7.spec.ts` |
 | Consulta da situação pelo paciente | [RF8](funcionais.md#rf8), [RF52](funcionais.md#rf52) | Paciente ou responsável | Ciclo 4 (13/11) | e2e `rf8.spec.ts` e `verificacao.spec.ts` |

@@ -46,7 +46,7 @@ const valido = () => ({
   historicoRelevante: 'Histórico fictício privado',
   confirmado: true,
   aceiteTermo: true,
-  versaoTermo: '0.1',
+  versaoTermo: '1.0',
   chaveEnvio: randomUUID(),
 });
 
@@ -282,6 +282,25 @@ describe('RF1/RF2: HTTP, transações e migrations oficiais', () => {
   });
   const enviar = (dados: object = valido()) =>
     request(app.getHttpServer()).post('/inscricoes').send(dados);
+  // Publica por um instante uma versão provisória fictícia, vigente sobre a 1.0,
+  // e depois restaura as versões publicadas (versoes_termo só aceita inserção).
+  async function comTermoProvisorio(teste: () => Promise<void>) {
+    const publicadas = await db.select().from(versoesTermo);
+    const vigente = publicadas.find((v) => v.versao === '1.0')!;
+    try {
+      await db.insert(versoesTermo).values({
+        ...vigente,
+        versao: '9.9',
+        provisoria: true,
+        vigenteDesde: new Date(Date.now() - 1000),
+      });
+      await teste();
+    } finally {
+      await limpar();
+      await db.execute(sql`truncate versoes_termo cascade`);
+      await db.insert(versoesTermo).values(publicadas);
+    }
+  }
 
   it('registra adulto com e-mail e celular, sem sessão e com RG alfanumérico, e os contatos são por e-mail (DF48)', async () => {
     const res = await enviar({ ...valido() }).expect(201);
@@ -439,7 +458,7 @@ describe('RF1/RF2: HTTP, transações e migrations oficiais', () => {
     const [evento] = await db.select().from(auditoria);
     expect(evento.dadosNovos).toEqual({
       numero: res.body.numero,
-      versaoTermoAceita: '0.1',
+      versaoTermoAceita: '1.0',
       aceitePeloResponsavel: false,
     });
     expect(evento.usuarioId).toBeNull();
@@ -574,86 +593,112 @@ describe('RF1/RF2: HTTP, transações e migrations oficiais', () => {
       termoAceitoEm: '1900-01-01',
     }).expect(201);
     const [registro] = await db.select().from(inscricoes);
-    expect(registro.versaoTermoAceita).toBe('0.1');
+    expect(registro.versaoTermoAceita).toBe('1.0');
     expect(registro.aceitePeloResponsavel).toBe(true);
     expect(
       Math.abs(Date.now() - registro.termoAceitoEm!.getTime()),
     ).toBeLessThan(10000);
   });
-  it('RF57 expõe cinco tópicos e bloqueia provisório em produção, mesmo com a inscrição aberta', async () => {
+  it('RF57 expõe a versão 1.0 da FBr, com cinco tópicos e sem campos a preencher, e libera a produção (DF79)', async () => {
     const termo = await request(app.getHttpServer())
       .get('/termo/vigente')
       .expect(200);
     expect(termo.headers['cache-control']).toBe('no-store');
-    expect(termo.body).toMatchObject({ versao: '0.1', provisoria: true });
+    expect(termo.body).toMatchObject({ versao: '1.0', provisoria: false });
+    expect(termo.body.introducao).toContain(
+      'A controladora dos seus dados é a UP10 Educacional Ltda.',
+    );
     expect(termo.body.topicos).toHaveLength(5);
     expect(termo.body.topicos[0].corpo).toContain(
       'e-mail, celular e, se você quiser informar, WhatsApp',
     );
-    expect(termo.body.topicos[1].corpo).toContain(
-      'Os avisos do sistema vão para o seu e-mail',
+    expect(termo.body.topicos[0].corpo).toContain(
+      'nome e telefone e, se você quiser informar, o grau de parentesco',
     );
-    expect(JSON.stringify(termo.body.topicos)).not.toContain(
-      'canal que você escolheu',
+    expect(termo.body.topicos[3].corpo).toContain(
+      'por 2 (dois) anos depois da saída da fila',
     );
+    expect(termo.body.topicos[4].corpo).toContain(
+      'Encarregado pelo tratamento de dados pessoais da UP10: Thiago Cardoso Viana, suporte@fbr.edu.br.',
+    );
+    expect(JSON.stringify(termo.body)).not.toMatch(/\[[A-ZÀ-Ú ]+\]/);
     const config = app.get(ConfigService);
     config.set('AMBIENTE_APLICACAO', 'producao');
     try {
-      await enviar().expect(403);
-      expect(await db.select().from(inscricoes)).toHaveLength(0);
+      await enviar().expect(201);
+      expect(
+        (await db.select().from(inscricoes)).map((i) => i.versaoTermoAceita),
+      ).toEqual(['1.0']);
     } finally {
       config.set('AMBIENTE_APLICACAO', 'desenvolvimento');
     }
   });
-  it('RF57 libera dados fictícios na validação explícita com NODE_ENV=production, como no contêiner', async () => {
-    const config = app.get(ConfigService);
-    const ambiente = config.get('AMBIENTE_APLICACAO');
-    const nodeEnv = config.get('NODE_ENV');
-    config.set('NODE_ENV', 'production');
-    config.set('AMBIENTE_APLICACAO', 'validacao');
-    try {
-      await enviar().expect(201);
-      expect((await db.select().from(inscricoes))[0].versaoTermoAceita).toBe(
-        '0.1',
-      );
-    } finally {
-      config.set('AMBIENTE_APLICACAO', ambiente);
-      if (ambiente === undefined) delete process.env.AMBIENTE_APLICACAO;
-      config.set('NODE_ENV', nodeEnv);
-      if (nodeEnv === undefined) delete process.env.NODE_ENV;
-    }
+  it('RF57 bloqueia termo provisório em produção, mesmo com a inscrição aberta', async () => {
+    await comTermoProvisorio(async () => {
+      const config = app.get(ConfigService);
+      config.set('AMBIENTE_APLICACAO', 'producao');
+      try {
+        await enviar({ ...valido(), versaoTermo: '9.9' }).expect(403);
+        expect(await db.select().from(inscricoes)).toHaveLength(0);
+      } finally {
+        config.set('AMBIENTE_APLICACAO', 'desenvolvimento');
+      }
+    });
+  });
+  it('RF57 libera dados fictícios na validação explícita com NODE_ENV=production, como no contêiner, mesmo com termo provisório', async () => {
+    await comTermoProvisorio(async () => {
+      const config = app.get(ConfigService);
+      const ambiente = config.get('AMBIENTE_APLICACAO');
+      const nodeEnv = config.get('NODE_ENV');
+      config.set('NODE_ENV', 'production');
+      config.set('AMBIENTE_APLICACAO', 'validacao');
+      try {
+        await enviar({ ...valido(), versaoTermo: '9.9' }).expect(201);
+        expect((await db.select().from(inscricoes))[0].versaoTermoAceita).toBe(
+          '9.9',
+        );
+      } finally {
+        config.set('AMBIENTE_APLICACAO', ambiente);
+        if (ambiente === undefined) delete process.env.AMBIENTE_APLICACAO;
+        config.set('NODE_ENV', nodeEnv);
+        if (nodeEnv === undefined) delete process.env.NODE_ENV;
+      }
+    });
   });
   it('RF57 bloqueia provisório pelo NODE_ENV quando não há ambiente explícito', async () => {
-    const config = app.get(ConfigService);
-    const ambiente = config.get('AMBIENTE_APLICACAO');
-    const nodeEnv = config.get('NODE_ENV');
-    config.set('AMBIENTE_APLICACAO', undefined);
-    // ConfigService.set serializa undefined na variável de ambiente.
-    delete process.env.AMBIENTE_APLICACAO;
-    config.set('NODE_ENV', 'production');
-    try {
-      await enviar().expect(403);
-      expect(await db.select().from(inscricoes)).toHaveLength(0);
-    } finally {
-      config.set('AMBIENTE_APLICACAO', ambiente);
-      config.set('NODE_ENV', nodeEnv);
-    }
+    await comTermoProvisorio(async () => {
+      const config = app.get(ConfigService);
+      const ambiente = config.get('AMBIENTE_APLICACAO');
+      const nodeEnv = config.get('NODE_ENV');
+      config.set('AMBIENTE_APLICACAO', undefined);
+      // ConfigService.set serializa undefined na variável de ambiente.
+      delete process.env.AMBIENTE_APLICACAO;
+      config.set('NODE_ENV', 'production');
+      try {
+        await enviar({ ...valido(), versaoTermo: '9.9' }).expect(403);
+        expect(await db.select().from(inscricoes)).toHaveLength(0);
+      } finally {
+        config.set('AMBIENTE_APLICACAO', ambiente);
+        config.set('NODE_ENV', nodeEnv);
+      }
+    });
   });
   it('RF57 distingue troca de termo de conflito de chave e preserva reenvio após troca', async () => {
     const dados = valido();
     const primeiro = await enviar(dados).expect(201);
-    const [original] = await db.select().from(versoesTermo);
+    const publicadas = await db.select().from(versoesTermo);
+    const vigente = publicadas.find((v) => v.versao === '1.0')!;
     try {
       await db.insert(versoesTermo).values({
-        ...original,
-        versao: '0.2',
+        ...vigente,
+        versao: '1.1',
         provisoria: false,
         vigenteDesde: new Date(Date.now() - 1000),
       });
       const antigo = await enviar().expect(409);
       expect(antigo.body).toMatchObject({
         codigo: 'termo_desatualizado',
-        versaoVigente: '0.2',
+        versaoVigente: '1.1',
       });
       expect((await enviar(dados).expect(201)).body).toEqual(primeiro.body);
       const conflito = await enviar({
@@ -665,8 +710,8 @@ describe('RF1/RF2: HTTP, transações e migrations oficiais', () => {
       const ambiente = config.get('AMBIENTE_APLICACAO');
       config.set('AMBIENTE_APLICACAO', 'producao');
       try {
-        // Só a versão aprovada fictícia libera uma inscrição nova em produção.
-        await enviar({ ...valido(), versaoTermo: '0.2' }).expect(201);
+        // A 1.1 fictícia, também aprovada, libera uma inscrição nova em produção.
+        await enviar({ ...valido(), versaoTermo: '1.1' }).expect(201);
       } finally {
         config.set('AMBIENTE_APLICACAO', ambiente);
       }
@@ -674,17 +719,17 @@ describe('RF1/RF2: HTTP, transações e migrations oficiais', () => {
         (await db.select().from(inscricoes))
           .map((i) => i.versaoTermoAceita)
           .sort((a, b) => a!.localeCompare(b!)),
-      ).toEqual(['0.1', '0.2']);
+      ).toEqual(['1.0', '1.1']);
       await expect(
         db
           .update(versoesTermo)
           .set({ titulo: 'Modificado' })
-          .where(eq(versoesTermo.versao, '0.1')),
+          .where(eq(versoesTermo.versao, '1.0')),
       ).rejects.toThrow();
     } finally {
       await limpar();
       await db.execute(sql`truncate versoes_termo cascade`);
-      await db.insert(versoesTermo).values(original);
+      await db.insert(versoesTermo).values(publicadas);
     }
   });
 });
