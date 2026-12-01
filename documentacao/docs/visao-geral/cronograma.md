@@ -228,6 +228,8 @@ Hoje, as features do ciclo estão "Aceita" na issue e no catálogo, com duas exc
 
 **Atualização em 29/11/2026.** O RF27 chegou a "Aceita" na issue em 27/11, depois da alta (RF68) e do relatório final (RF33), integrados em 26/11. Continua fora de "Aceita" só o RF57, à espera da aprovação do termo pelo Jurídico da FBr (R4.4).
 
+**Atualização em 30/11/2026.** À noite, a FBr adotou a versão 1.0 do termo de consentimento ([DF79](../requisitos/decisoes-fbr.md#df79)). Ela entra pela [#390](https://github.com/mdsreq-fga-unb/REQ-2026.2-T02-ClinicaEscolaFBr/pull/390); com ela integrada, o R4.4 do RF57 e do RF65 pode ser marcado.
+
 ### Ciclo 5 (fechado em 17/11/2026)
 
 As sete features do ciclo foram integradas à `development`: o RF48 em 14/11 e o RF41, o RF29, o RF39, o RF56, o RF17 e o RF44 em 16/11, o último dia do ciclo. O RF44 teve a PR aberta às 23:17 de 16/11 e foi revisado e integrado no mesmo dia. O protótipo do ciclo e o que estava no ambiente de validação foram validados pela FBr em 16/11, às 09:50 ([validação de 16/11](../historico/unidade-3/reunioes.md#validacao-do-ciclo-5-pela-fbr), [DF59](../requisitos/decisoes-fbr.md#df59)): a validação vale para o RF48, integrado antes dela. O RF41, o RF29, o RF39, o RF56, o RF17 e o RF44 entraram depois e são demonstrados no começo do Ciclo 6. No mesmo dia, o RF22, o RF23 e o RF25, do Ciclo 4, chegaram a "Aceita", com o DoR e o D4.1 registrados. O marco de cada feature é o "Estado da feature" registrado na issue em 16/11/2026, véspera do fechamento.

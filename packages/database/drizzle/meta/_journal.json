@@ -232,6 +232,13 @@
       "when": 1795665732805,
       "tag": "0032_perda_vaga_contribuicao",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796088963035,
+      "tag": "0033_termo_versao_1_0",
+      "breakpoints": true
     }
   ]
 }

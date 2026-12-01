@@ -67,7 +67,7 @@ test.describe("Leitor de tela no termo de consentimento (RF57)", () => {
       await irAte(voiceOver, "2. Para que usamos");
       await irAte(voiceOver, /heading.*Sua concordância/i);
       // A concordância é lida como caixa de seleção, com o texto do aceite.
-      await irAte(voiceOver, "Li este termo e concordo");
+      await irAte(voiceOver, "Li e entendi este termo");
       for (let i = 0; i < 3; i++) {
         if (/checkbox|caixa/i.test(await voiceOver.lastSpokenPhrase())) break;
         await voiceOver.next();

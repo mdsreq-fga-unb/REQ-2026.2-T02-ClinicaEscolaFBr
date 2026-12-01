@@ -596,7 +596,9 @@ describe("Formulário RF1/RF2", () => {
       within(termo).getByText(/O aceite on-line não substitui/),
     ).toBeInTheDocument();
     expect(
-      within(termo).getByRole("checkbox", { name: /Sou o responsável legal/ }),
+      within(termo).getByRole("checkbox", {
+        name: /Declaro que sou o responsável legal/,
+      }),
     ).not.toBeChecked();
     await confirmar();
     fireEvent.click(
