@@ -21,7 +21,7 @@
     "{apps,packages}/**/*.{ts,tsx,js,mjs,json,css}": "prettier --write"
   },
   "devDependencies": {
-    "lint-staged": "^17.6.2",
+    "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
     "turbo": "^2.11.13"
   }
