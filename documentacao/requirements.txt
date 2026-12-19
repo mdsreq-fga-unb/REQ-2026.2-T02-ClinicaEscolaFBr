@@ -3,7 +3,7 @@
 # versão nova só entra depois de passar no docs-check (mkdocs build --strict).
 mkdocs==1.6.1
 mkdocs-material==9.8.2
-pymdown-extensions==13.1.2
+pymdown-extensions==14.0
 mkdocs-macros-plugin==1.5.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 mkdocs-redirects==1.2.3
